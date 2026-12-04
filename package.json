@@ -1,0 +1,24 @@
+{
+  "name": "railhop-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RAILHOP GIW26 video, composed with Remotion",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:trailer": "remotion render src/index.ts Trailer out/railhop-trailer.mp4 --codec h264 --crf 16",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.290",
+    "@remotion/cli": "4.0.290",
+    "@remotion/renderer": "4.0.290",
+    "remotion": "4.0.290",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}
