@@ -167,7 +167,7 @@ const Doors: React.FC = () => {
 
 const Act1: React.FC = () => {
   const f = useCurrentFrame();
-  const kmIn = f >= U_KM - 8 && f < SPLIT;
+  const kmIn = f >= U_KM - 5 && f < SPLIT;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Sequence from={0} durationInFrames={TILT}>
@@ -180,16 +180,16 @@ const Act1: React.FC = () => {
         <Clip src="train.mp4" start={1.5} rate={2.2} zoom={(lf) => 1.12 - lf * 0.0015} filter="brightness(0.75)" />
       </Sequence>
       <Sequence from={CBD} durationInFrames={SPLIT - CBD}>
-        <Clip src="cbd.mp4" start={0.6} rate={1.65} zoom={(lf) => 1.0 + lf * 0.0006} />
+        <Clip src="cbd.mp4" start={1.2} rate={1.5} zoom={(lf) => 1.0 + lf * 0.0006} />
       </Sequence>
       {/* big words BEHIND him */}
       {kmIn && (
         <AbsoluteFill style={{ perspective: 1400 }}>
-          <At x={540} y={660}>
-            <Slam text="My university is" at={U_KM - 8} size={92} step={1} />
+          <At x={540} y={820}>
+            <Slam text="My university is" at={U_KM - 5} size={92} step={1} />
           </At>
           {f >= U_KM && (
-            <At x={540} y={980} style={{ transform: "translate(-50%,-50%) rotateX(14deg)" }}>
+            <At x={540} y={1100} style={{ transform: "translate(-50%,-50%) rotateX(14deg)" }}>
               <Slam text="3 km" at={U_KM} size={520} color={YELLOW} step={2} />
             </At>
           )}
@@ -197,11 +197,11 @@ const Act1: React.FC = () => {
       )}
       <Sequence from={CBD} durationInFrames={SPLIT - CBD}>
         <AbsoluteFill style={{ transform: `scale(${1.0 + (f - CBD) * 0.0006})` }}>
-          <OffthreadVideo src={staticFile("media/cbd_person.webm")} startFrom={s(0.6)} playbackRate={1.65} muted transparent style={{ width: 1080, height: 1920 }} />
+          <OffthreadVideo src={staticFile("media/cbd_person.webm")} startFrom={s(1.2)} playbackRate={1.5} muted transparent style={{ width: 1080, height: 1920 }} />
         </AbsoluteFill>
       </Sequence>
       {f >= U_AWAY && f < SPLIT && (
-        <At x={540} y={1300}>
+        <At x={540} y={1420}>
           <Slam text="away." at={U_AWAY} size={150} step={2} stroke={8} />
         </At>
       )}
