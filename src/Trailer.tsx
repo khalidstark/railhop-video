@@ -4,98 +4,74 @@ import {
   Audio,
   Easing,
   Freeze,
+  Img,
   OffthreadVideo,
   Sequence,
   interpolate,
   staticFile,
   useCurrentFrame,
 } from "remotion";
-import {
-  BODY,
-  Chip,
-  Finish,
-  Headline,
-  Icon,
-  INK,
-  Neon,
-  RED,
-  RedX,
-  Sfx,
-  YELLOW,
-  clamp,
-  prog,
-  s,
-  useFonts,
-  usePop,
-} from "./kit";
+import { BODY, Chip, Finish, Headline, INK, Neon, RED, RedX, Sfx, YELLOW, clamp, prog, s, useFonts, usePop } from "./kit";
 
 /* ───────────────────────── timing (frames @30fps) ───────────────────────── */
-// Act 1 — Lotus station in, Central Business District out
-const ESC = 0; // escalator up
 const TILT = 73; // tilt up to the Al-Lotus sign
-const SIGN = 131; // sign settles
-const RIDE = 145; // monorail ride (train passing + route bar)
-const CBD = 193; // exit at Central Business District
-const KM = 236; // "3 KM" behind him
-// Act 2 — split screen over the "Two options" voiceover
-const SPLIT = 300;
+const SIGN = 131; // sign lands
+const RIDE = 145; // monorail ride
+const DOORS_CLOSE = 181; // doors slide shut over the ride
+const DOORS_OPEN = 197; // doors slide open onto Central Business District
+const CBD = 193;
+const SPLIT = 300; // music drop + split screen
 const END_FREEZE = 900;
 export const TRAILER_FRAMES = 960;
 
-// Voiceover phrases: [file start, file end, trailer start (s)]
+// Voiceover phrases (cleaned vo_main.wav): [file start, file end, trailer start (s), key]
 const VO: [number, number, number, string][] = [
-  [0.0, 1.24, 10.15, "A"], // Two options,
-  [1.24, 3.08, 11.7, "B"], // walk, in this heat:
-  [3.08, 4.72, 13.7, "C"], // thirty-six minutes.
-  [4.72, 8.05, 16.0, "D"], // Or order a car, in a district with almost no cars.
-  [8.05, 9.18, 19.8, "E"], // You wait,
-  [9.18, 12.75, 21.3, "F"], // and then you pay about fifty pounds for three kilometres.
-  [12.75, 14.88, 25.6, "G"], // Either way, you lose.
-  [14.88, 15.64, 28.0, "H"], // Time,
-  [15.64, 16.86, 28.9, "I"], // or money.
+  [0.0, 3.05, 6.65, "U"], // My university is three kilometres away.
+  [3.05, 4.15, 10.15, "A"], // Two options.
+  [4.15, 5.56, 11.7, "B"], // Walk, in this heat:
+  [5.56, 7.3, 13.6, "C"], // thirty-six minutes.
+  [7.3, 10.45, 16.0, "D"], // Or order a car, in a district with almost no cars.
+  [10.45, 11.27, 19.6, "E"], // You wait,
+  [11.27, 14.97, 21.0, "F"], // and then you pay about fifty pounds for three kilometres.
+  [14.97, 16.6, 25.4, "G"], // Either way, you lose.
+  [16.6, 17.33, 27.55, "H"], // Time,
+  [17.33, 18.38, 28.45, "I"], // or money.
 ];
-
-// Word timings of the voice file (whisper), mapped onto the trailer timeline for captions.
+// word starts in the voice file (whisper, nudged to the audible onsets)
 const WORDS: [number, string][] = [
-  [0.0, "Two"], [0.52, "options,"], [1.3, "walk,"], [2.25, "in"], [2.3, "this"], [2.46, "heat:"],
-  [3.24, "36"], [3.62, "minutes."], [4.86, "or"], [5.12, "order"], [5.38, "a"], [5.52, "car,"],
-  [5.8, "in"], [6.0, "a"], [6.04, "district"], [6.32, "with"], [6.54, "almost"], [6.98, "no"],
-  [7.44, "cars."], [8.1, "You"], [8.5, "wait,"], [9.34, "and"], [9.44, "then"], [9.58, "you"],
-  [9.72, "pay"], [9.98, "about"], [10.28, "50"], [10.8, "pounds"], [11.3, "for"], [11.72, "3"],
-  [11.96, "kilometres."], [13.22, "Either"], [13.36, "way,"], [14.12, "you"], [14.18, "lose."],
-  [14.97, "Time,"], [15.79, "or"], [15.96, "money."],
+  [3.14, "Two"], [3.52, "options."], [4.29, "Walk,"], [4.64, "in"], [4.94, "this"], [5.1, "heat:"],
+  [5.59, "36"], [6.3, "minutes."], [7.41, "or"], [7.55, "order"], [7.78, "a"], [7.9, "car,"],
+  [8.22, "in"], [8.46, "a"], [8.54, "district"], [8.84, "with"], [9.1, "almost"], [9.5, "no"],
+  [9.78, "cars."], [10.66, "You"], [10.8, "wait,"], [11.29, "and"], [11.62, "then"], [11.74, "you"],
+  [11.88, "pay"], [12.1, "about"], [12.38, "50"], [12.76, "pounds"], [13.14, "for"], [13.6, "3"],
+  [13.86, "kilometres."], [15.01, "Either"], [15.18, "way,"], [15.5, "you"], [15.94, "lose."],
+  [16.67, "Time,"], [17.35, "or"], [17.44, "money."],
 ];
 const voT = (fileT: number) => {
   const p = VO.find(([a, b]) => fileT >= a - 0.01 && fileT < b) ?? VO[VO.length - 1];
   return s(p[2] + (fileT - p[0]));
 };
-const voF = (key: string) => s(VO.find((v) => v[3] === key)![2]);
+const U_KM = voT(1.7);
+const U_AWAY = voT(2.44);
 
 /* ───────────────────────── helpers ───────────────────────── */
-const Clip: React.FC<{
-  src: string;
-  start: number;
-  rate?: number;
-  zoom?: (f: number) => number;
-  filter?: string;
-  transparent?: boolean;
-}> = ({ src, start, rate = 1, zoom, filter, transparent }) => {
+const Clip: React.FC<{ src: string; start: number; rate?: number; zoom?: (f: number) => number; filter?: string; transparent?: boolean }> = ({
+  src,
+  start,
+  rate = 1,
+  zoom,
+  filter,
+  transparent,
+}) => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ transform: `scale(${zoom ? zoom(f) : 1})`, filter }}>
-      <OffthreadVideo
-        src={staticFile(`media/${src}`)}
-        startFrom={s(start)}
-        playbackRate={rate}
-        muted
-        transparent={transparent}
-        style={{ width: 1080, height: 1920, objectFit: "cover" }}
-      />
+      <OffthreadVideo src={staticFile(`media/${src}`)} startFrom={s(start)} playbackRate={rate} muted transparent={transparent}
+        style={{ width: 1080, height: 1920, objectFit: "cover" }} />
     </AbsoluteFill>
   );
 };
 
-/** Absolute-positioned overlay centred on (x, y). */
 const At: React.FC<{ x: number; y: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ x, y, children, style }) => (
   <div style={{ position: "absolute", left: x, top: y, transform: "translate(-50%,-50%)", ...style }}>{children}</div>
 );
@@ -105,8 +81,34 @@ const Pop: React.FC<{ at: number; children: React.ReactNode; from?: number; rot?
   const p = usePop(at);
   if (f < at) return null;
   const o = out !== undefined ? 1 - prog(f, out, out + 6) : 1;
+  return <div style={{ transform: `scale(${from + (1 - from) * p}) rotate(${rot * (1 - p)}deg)`, opacity: Math.min(1, p * 3) * o }}>{children}</div>;
+};
+
+/** Letters slam in one by one — the "big word" treatment. */
+const Slam: React.FC<{ text: string; at: number; size: number; color?: string; stroke?: number; step?: number; style?: React.CSSProperties }> = ({
+  text,
+  at,
+  size,
+  color = "#fff",
+  stroke = 0,
+  step = 2,
+  style,
+}) => {
+  const f = useCurrentFrame();
   return (
-    <div style={{ transform: `scale(${from + (1 - from) * p}) rotate(${rot * (1 - p)}deg)`, opacity: Math.min(1, p * 3) * o }}>{children}</div>
+    <div style={{ display: "flex", whiteSpace: "nowrap", ...style }}>
+      {text.split("").map((ch, i) => {
+        const p = prog(f, at + i * step, at + i * step + 7, Easing.out(Easing.back(1.8)));
+        return (
+          <span key={i} style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: size, lineHeight: 0.86, textTransform: "uppercase",
+            color, WebkitTextStroke: stroke ? `${stroke}px ${INK}` : undefined, paintOrder: "stroke fill", display: "inline-block",
+            opacity: p > 0 ? 1 : 0, transform: `translateY(${(1 - p) * size * 0.5}px) scale(${1.4 - 0.4 * p})`,
+            textShadow: "0 18px 40px rgba(0,0,0,0.35)" }}>
+            {ch === " " ? " " : ch}
+          </span>
+        );
+      })}
+    </div>
   );
 };
 
@@ -117,127 +119,106 @@ const Flash: React.FC<{ at: number; dur?: number; color?: string }> = ({ at, dur
 };
 
 /* ───────────────────────── Act 1 ───────────────────────── */
-const RouteBar: React.FC<{ a: number; b: number; done: number }> = ({ a, b, done }) => {
+const RouteLine: React.FC = () => {
   const f = useCurrentFrame();
-  const p = prog(f, a, b, Easing.inOut(Easing.cubic));
-  const inP = usePop(a - 4);
-  const W = 760;
+  const inP = prog(f, RIDE - 2, RIDE + 8);
+  const p = prog(f, RIDE + 4, DOORS_CLOSE - 2, Easing.inOut(Easing.cubic));
+  const W = 820;
   return (
-    <div style={{ transform: `scale(${0.6 + 0.4 * inP})`, opacity: Math.min(1, inP * 2) }}>
-      <div style={{ position: "relative", width: W, height: 150 }}>
-        <div style={{ position: "absolute", left: 30, right: 30, top: 54, height: 12, borderRadius: 6, background: "rgba(255,255,255,0.35)" }} />
-        <div style={{ position: "absolute", left: 30, width: (W - 60) * p, top: 54, height: 12, borderRadius: 6, background: YELLOW, boxShadow: `0 0 18px ${YELLOW}` }} />
-        {[0, 1].map((i) => (
-          <div key={i} style={{ position: "absolute", left: i ? W - 54 : 6, top: 36, width: 48, height: 48, borderRadius: 24,
-            background: i === 0 || p >= 1 ? YELLOW : "#fff", border: `6px solid ${INK}` }} />
-        ))}
-        <div style={{ position: "absolute", left: 30 + (W - 60) * p - 42, top: -34, transform: `translateY(${Math.sin(f / 3) * 3}px)` }}>
-          <Icon name="train" size={84} />
-        </div>
-        <div style={{ position: "absolute", left: 0, top: 96, fontFamily: BODY, fontWeight: 900, fontSize: 30, color: "#fff", textShadow: "0 3px 8px #000" }}>AL-LOTUS</div>
-        <div style={{ position: "absolute", right: 0, top: 96, fontFamily: BODY, fontWeight: 900, fontSize: 30, color: "#fff", textShadow: "0 3px 8px #000" }}>
-          CENTRAL BUSINESS DISTRICT
-        </div>
-      </div>
-      {f >= done && (
-        <div style={{ textAlign: "center", marginTop: 26 }}>
-          <Pop at={done}>
-            <Chip bg={YELLOW}>✓ Arrived</Chip>
-          </Pop>
-        </div>
-      )}
+    <div style={{ position: "relative", width: W, height: 120, opacity: inP, transform: `translateY(${(1 - inP) * 40}px)` }}>
+      <div style={{ position: "absolute", left: 20, right: 20, top: 48, height: 4, background: "rgba(255,255,255,0.4)" }} />
+      <div style={{ position: "absolute", left: 20, width: (W - 40) * p, top: 46, height: 8, borderRadius: 4, background: YELLOW, boxShadow: `0 0 16px ${YELLOW}, 0 0 40px ${YELLOW}` }} />
+      {[0, 1].map((i) => (
+        <div key={i} style={{ position: "absolute", left: i ? W - 38 : 2, top: 32, width: 36, height: 36, borderRadius: 18,
+          border: `5px solid ${i === 0 || p >= 0.99 ? YELLOW : "#fff"}`, background: "#000" }} />
+      ))}
+      <div style={{ position: "absolute", left: 20 + (W - 40) * p - 34, top: 38, width: 68, height: 24, borderRadius: 12, background: "#fff",
+        boxShadow: `0 0 20px #fff, 0 0 44px ${YELLOW}` }} />
+      <div style={{ position: "absolute", left: 0, top: 86, fontFamily: BODY, fontWeight: 800, fontSize: 26, letterSpacing: 4, color: "#fff" }}>AL-LOTUS</div>
+      <div style={{ position: "absolute", right: 0, top: 86, fontFamily: BODY, fontWeight: 800, fontSize: 26, letterSpacing: 4, color: "#fff" }}>CENTRAL BUSINESS DISTRICT</div>
     </div>
+  );
+};
+
+/** Two door panels close over the ride, then slide open onto the new station. */
+const Doors: React.FC = () => {
+  const f = useCurrentFrame();
+  const close = prog(f, DOORS_CLOSE, DOORS_CLOSE + 8, Easing.out(Easing.cubic));
+  const open = prog(f, DOORS_OPEN, DOORS_OPEN + 14, Easing.inOut(Easing.cubic));
+  const shut = close * (1 - open);
+  if (shut <= 0.001) return null;
+  const door = (side: 0 | 1) => (
+    <div style={{ position: "absolute", top: 0, height: 1920, width: 540, left: side ? 540 + 540 * (1 - shut) : -540 * (1 - shut),
+      background: "linear-gradient(180deg,#1b1b20,#0b0b0e)", borderRight: side ? undefined : `4px solid ${YELLOW}`, borderLeft: side ? `4px solid ${YELLOW}` : undefined,
+      display: "flex", alignItems: "center", justifyContent: side ? "flex-start" : "flex-end", overflow: "hidden", boxShadow: "0 0 60px rgba(0,0,0,.6)" }}>
+      <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 210, color: side ? YELLOW : "#fff", lineHeight: 0.9,
+        padding: side ? "0 0 0 26px" : "0 26px 0 0", textAlign: side ? "left" : "right", textTransform: "uppercase" }}>
+        {side ? <>Open.</> : <>The<br />doors</>}
+      </div>
+    </div>
+  );
+  return (
+    <AbsoluteFill>
+      {door(0)}
+      {door(1)}
+    </AbsoluteFill>
   );
 };
 
 const Act1: React.FC = () => {
   const f = useCurrentFrame();
+  const kmIn = f >= U_KM - 8 && f < SPLIT;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      {/* escalator up — sped up */}
-      <Sequence from={ESC} durationInFrames={TILT - ESC}>
+      <Sequence from={0} durationInFrames={TILT}>
         <Clip src="lotus.mp4" start={0.5} rate={1.6} zoom={(lf) => 1.06 + lf * 0.0012} />
       </Sequence>
-      {/* tilt up to the sign, punch-in when it lands */}
       <Sequence from={TILT} durationInFrames={RIDE - TILT}>
-        <Clip
-          src="lotus.mp4"
-          start={4.4}
-          rate={1.5}
-          zoom={(lf) => 1.02 + 0.12 * prog(lf + TILT, SIGN, SIGN + 6, Easing.out(Easing.back(2)))}
-        />
+        <Clip src="lotus.mp4" start={4.4} rate={1.5} zoom={(lf) => 1.02 + 0.12 * prog(lf + TILT, SIGN, SIGN + 6, Easing.out(Easing.back(2)))} />
       </Sequence>
-      {/* the ride */}
-      <Sequence from={RIDE} durationInFrames={CBD - RIDE}>
-        <Clip src="train.mp4" start={1.5} rate={2.2} zoom={(lf) => 1.12 - lf * 0.0015} filter="brightness(0.8) saturate(1.1)" />
+      <Sequence from={RIDE} durationInFrames={CBD + 14 - RIDE}>
+        <Clip src="train.mp4" start={1.5} rate={2.2} zoom={(lf) => 1.12 - lf * 0.0015} filter="brightness(0.75)" />
       </Sequence>
-      {/* out at Central Business District: video, big words BEHIND him, cut-out on top */}
       <Sequence from={CBD} durationInFrames={SPLIT - CBD}>
         <Clip src="cbd.mp4" start={0.6} rate={1.65} zoom={(lf) => 1.0 + lf * 0.0006} />
       </Sequence>
-      {f >= KM && f < SPLIT && (
-        <AbsoluteFill>
-          <At x={540} y={650}>
-            <Pop at={KM - 4}>
-              <Headline size={74}>My university is</Headline>
-            </Pop>
+      {/* big words BEHIND him */}
+      {kmIn && (
+        <AbsoluteFill style={{ perspective: 1400 }}>
+          <At x={540} y={660}>
+            <Slam text="My university is" at={U_KM - 8} size={92} step={1} />
           </At>
-          <At x={540} y={960}>
-            <Pop at={KM} from={1.8}>
-              <Headline size={470} color={YELLOW} stroke={14}>3 KM</Headline>
-            </Pop>
-          </At>
+          {f >= U_KM && (
+            <At x={540} y={980} style={{ transform: "translate(-50%,-50%) rotateX(14deg)" }}>
+              <Slam text="3 km" at={U_KM} size={520} color={YELLOW} step={2} />
+            </At>
+          )}
         </AbsoluteFill>
       )}
       <Sequence from={CBD} durationInFrames={SPLIT - CBD}>
         <AbsoluteFill style={{ transform: `scale(${1.0 + (f - CBD) * 0.0006})` }}>
-          <OffthreadVideo src={staticFile("media/cbd_person.webm")} startFrom={s(0.6)} playbackRate={1.65} muted transparent
-            style={{ width: 1080, height: 1920 }} />
+          <OffthreadVideo src={staticFile("media/cbd_person.webm")} startFrom={s(0.6)} playbackRate={1.65} muted transparent style={{ width: 1080, height: 1920 }} />
         </AbsoluteFill>
       </Sequence>
+      {f >= U_AWAY && f < SPLIT && (
+        <At x={540} y={1300}>
+          <Slam text="away." at={U_AWAY} size={150} step={2} stroke={8} />
+        </At>
+      )}
 
-      {f >= KM + 6 && f < SPLIT && (
-        <At x={540} y={1250}>
-          <Pop at={KM + 6}>
-            <Headline size={130} color="#fff">away.</Headline>
+      {f < SIGN && (
+        <At x={540} y={250} style={{ opacity: 1 - prog(f, SIGN - 22, SIGN - 12) }}>
+          <Pop at={6}>
+            <Neon size={96}>East Nile Monorail</Neon>
           </Pop>
         </At>
       )}
-      {/* overlays */}
-      {f < RIDE && (
-        <>
-          <At x={540} y={250} style={{ opacity: 1 - prog(f, SIGN - 22, SIGN - 12) }}>
-            <Pop at={6}>
-              <Neon size={96}>East Nile Monorail</Neon>
-            </Pop>
-          </At>
-          {f >= SIGN && (
-            <At x={540} y={1460}>
-              <Pop at={SIGN + 2}>
-                <Chip size={44} bg={YELLOW}>
-                  <Icon name="pin" size={48} /> Start · Al-Lotus
-                </Chip>
-              </Pop>
-            </At>
-          )}
-        </>
-      )}
-      {f >= RIDE - 4 && f < CBD + 40 && (
-        <At x={540} y={f < CBD ? 960 : 1500}>
-          <RouteBar a={RIDE} b={CBD - 6} done={CBD + 2} />
+      {f >= RIDE - 2 && f < DOORS_CLOSE + 8 && (
+        <At x={540} y={960}>
+          <RouteLine />
         </At>
       )}
-      {f >= CBD && f < KM && (
-        <At x={540} y={330}>
-          <div style={{ display: "flex", gap: 22 }}>
-            {["The", "doors", "open."].map((w, i) => (
-              <Pop key={w} at={CBD + 3 + i * 5}>
-                <Headline size={130}>{w}</Headline>
-              </Pop>
-            ))}
-          </div>
-        </At>
-      )}
+      <Doors />
       <Flash at={SIGN} dur={5} />
       <Flash at={SPLIT - 1} dur={7} />
     </AbsoluteFill>
@@ -245,62 +226,65 @@ const Act1: React.FC = () => {
 };
 
 /* ───────────────────────── Act 2: split screen ───────────────────────── */
-type Seg = { from: number; to: number; start: number; rate: number; cx: number; src?: string };
+type Seg = { from: number; to: number; start: number; rate: number; cx: number };
 
-// walk.mp4 = the user's walk edit; car.mp4 = the user's car edit (seconds in those files)
 const WALK: Seg[] = [
-  { from: SPLIT, to: 351, start: 0.0, rate: 1.0, cx: 0.4 }, // checks watch, sets off
-  { from: 351, to: 411, start: 6.0, rate: 1.0, cx: 0.55 }, // heat, sun flare
-  { from: 411, to: 480, start: 9.0, rate: 1.0, cx: 0.5 }, // across the empty lot, tired
-  { from: 480, to: 636, start: 3.0, rate: 0.5, cx: 0.42 }, // long walk under the monorail
-  { from: 636, to: 768, start: 6.0, rate: 0.6, cx: 0.55 },
-  { from: 768, to: 845, start: 11.0, rate: 0.9, cx: 0.5 }, // collapses
-  { from: 845, to: 960, start: 13.4, rate: 0.8, cx: 0.5 }, // sits, exhausted
+  { from: SPLIT, to: 351, start: 0.0, rate: 1.0, cx: 0.4 },
+  { from: 351, to: 409, start: 6.0, rate: 1.0, cx: 0.55 },
+  { from: 409, to: 480, start: 9.0, rate: 1.0, cx: 0.5 },
+  { from: 480, to: 636, start: 3.0, rate: 0.5, cx: 0.42 },
+  { from: 636, to: 762, start: 6.0, rate: 0.6, cx: 0.55 },
+  { from: 762, to: 830, start: 11.0, rate: 0.9, cx: 0.5 },
+  { from: 830, to: 960, start: 13.0, rate: 0.8, cx: 0.5 },
 ];
 const CAR: Seg[] = [
-  { from: SPLIT, to: 480, start: 1.0, rate: 0.6, cx: 0.33 }, // on the phone
-  { from: 480, to: 594, start: 0.0, rate: 0.8, cx: 0.33 }, // ordering
-  { from: 594, to: 639, start: 3.0, rate: 1.2, cx: 0.33 }, // waiting
-  { from: 639, to: 768, start: 4.8, rate: 1.7, cx: 0.5 }, // car finally arrives
-  { from: 768, to: 860, start: 14.5, rate: 1.33, cx: 0.5 }, // drives off
-  { from: 860, to: 960, start: 18.4, rate: 0.4, cx: 0.5 },
+  { from: SPLIT, to: 480, start: 1.0, rate: 0.6, cx: 0.33 },
+  { from: 480, to: 588, start: 0.0, rate: 0.8, cx: 0.33 },
+  { from: 588, to: 630, start: 3.0, rate: 1.2, cx: 0.33 },
+  { from: 630, to: 762, start: 4.8, rate: 1.7, cx: 0.5 },
+  { from: 762, to: 856, start: 14.5, rate: 1.33, cx: 0.5 },
+  { from: 856, to: 960, start: 18.4, rate: 0.4, cx: 0.5 },
 ];
 
 const leftW = (f: number) =>
-  interpolate(f, [SPLIT, 351, 361, 480, 491, 768, 779], [540, 540, 700, 700, 370, 370, 535], {
-    ...clamp,
-    easing: Easing.inOut(Easing.cubic),
-  });
-const DIV = 10;
+  interpolate(f, [SPLIT, 351, 361, 480, 491, 762, 773], [540, 540, 700, 700, 370, 370, 535], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+const DIV = 8;
 
-const Panel: React.FC<{ x: number; w: number; segs: Seg[]; slide: number; dim: number; gray: number; tint?: number }> = ({
-  x,
-  w,
-  segs,
-  slide,
-  dim,
-  gray,
-  tint = 0,
-}) => (
-  <div style={{ position: "absolute", left: x, top: 0, width: w, height: 1920, overflow: "hidden", transform: `translateY(${slide}px)` }}>
-    {segs.map((g, i) => {
+/** One half of the split: video → big words (behind) → cut-out person on top. */
+const Panel: React.FC<{
+  x: number; w: number; segs: Seg[]; clip: string; slide: number; dim: number; gray: number; tint?: number;
+  behind?: React.ReactNode; fill?: number;
+}> = ({ x, w, segs, clip, slide, dim, gray, tint = 0, behind, fill = 0 }) => {
+  const layer = (src: string, transparent: boolean, extra?: string) =>
+    segs.map((g, i) => {
       const tx = Math.min(0, Math.max(w - 1080, w / 2 - g.cx * 1080));
       return (
-        <Sequence key={i} from={g.from} durationInFrames={g.to - g.from} layout="none">
-          <div style={{ position: "absolute", left: tx, top: 0, width: 1080, height: 1920, filter: `grayscale(${gray}) contrast(${1 + gray * 0.15})` }}>
-            <OffthreadVideo src={staticFile(`media/${g.src ?? ""}`)} startFrom={s(g.start)} playbackRate={g.rate} muted
+        <Sequence key={src + (extra ? "f" : "") + i} from={g.from} durationInFrames={g.to - g.from} layout="none">
+          <div style={{ position: "absolute", left: tx, top: 0, width: 1080, height: 1920, filter: `grayscale(${gray}) contrast(${1 + gray * 0.15}) ${extra ?? ""}` }}>
+            <OffthreadVideo src={staticFile(`media/${src}`)} startFrom={s(g.start)} playbackRate={g.rate} muted transparent={transparent}
               style={{ width: 1080, height: 1920 }} />
           </div>
         </Sequence>
       );
-    })}
-    {tint > 0 && (
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(255,120,0,0.55), rgba(255,60,0,0.25))",
-        mixBlendMode: "soft-light", opacity: tint }} />
-    )}
-    <div style={{ position: "absolute", inset: 0, background: "#000", opacity: dim }} />
-  </div>
-);
+    });
+  return (
+    <div style={{ position: "absolute", left: x, top: 0, width: w, height: 1920, overflow: "hidden", transform: `translateY(${slide}px)` }}>
+      {layer(`${clip}.mp4`, false)}
+      {tint > 0 && (
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(255,120,0,0.6), rgba(255,60,0,0.28))", mixBlendMode: "soft-light", opacity: tint }} />
+      )}
+      <div style={{ position: "absolute", inset: 0, background: "#000", opacity: dim }} />
+      <div style={{ position: "absolute", inset: 0, perspective: 1200 }}>{behind}</div>
+      {layer(`${clip}_person.webm`, true)}
+      {fill > 0 && (
+        <div style={{ position: "absolute", inset: 0, opacity: fill }}>
+          {layer(`${clip}_person.webm`, true, "brightness(0) saturate(100%) invert(27%) sepia(96%) saturate(5000%) hue-rotate(352deg)")}
+        </div>
+      )}
+      <div style={{ position: "absolute", inset: 0, background: "#000", opacity: dim * 0.8, pointerEvents: "none" }} />
+    </div>
+  );
+};
 
 const Split: React.FC = () => {
   const f = useCurrentFrame();
@@ -310,158 +294,122 @@ const Split: React.FC = () => {
   const cL = wL / 2;
   const cR = xR + wR / 2;
   const slide = interpolate(f, [SPLIT, SPLIT + 14], [1, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const gray = prog(f, 772, 800) * 0.9;
-  const dimL = interpolate(f, [480, 491, 768, 779], [0, 0.5, 0.5, 0], clamp);
-  const dimR = interpolate(f, [351, 361, 480, 491], [0, 0.5, 0.5, 0], clamp);
+  const gray = prog(f, 766, 790) * 0.9;
+  const dimL = interpolate(f, [480, 491, 762, 773], [0, 0.45, 0.45, 0], clamp);
+  const dimR = interpolate(f, [351, 361, 480, 491], [0, 0.45, 0.45, 0], clamp);
   const heat = interpolate(f, [351, 365, 470, 482], [0, 1, 1, 0], clamp) * (0.85 + 0.15 * Math.sin(f / 5));
+  const lose = voT(15.94);
+  const fill = interpolate(f, [lose, lose + 2, lose + 20, lose + 30], [0, 1, 1, 0], clamp);
   const zoomOut = interpolate(f, [END_FREEZE, END_FREEZE + 20], [1, 0.93], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const twoAt = voT(3.14);
+  const optAt = voT(3.52);
+  const t36 = voT(5.59);
+  const tDone = t36 + 32;
+  const tWait = voT(10.8);
+  const t50 = voT(12.38);
+  const tTime = voT(16.67);
+  const tMoney = voT(17.44);
 
-  const panels = (
+  const leftBehind = (
     <>
-      <Panel x={0} w={wL} segs={WALK.map((g) => ({ ...g, src: "walk.mp4" }))} slide={-1920 * slide} dim={dimL} gray={gray} tint={heat} />
-      <Panel x={xR} w={wR} segs={CAR.map((g) => ({ ...g, src: "car.mp4" }))} slide={1920 * slide} dim={dimR} gray={gray} />
+      {f >= twoAt && f < 351 && (
+        <At x={wL / 2} y={760} style={{ transform: "translate(-50%,-50%) rotateY(24deg)" }}>
+          <Slam text="Two" at={twoAt} size={330} color={YELLOW} />
+        </At>
+      )}
+      {f >= t36 - 2 && f < 478 && <Timer x={wL / 2} y={700} a={t36} b={tDone} />}
+      {f >= tTime - 2 && (
+        <At x={wL / 2} y={760} style={{ transform: "translate(-50%,-50%) rotateY(18deg)" }}>
+          <Slam text="Time" at={tTime - 2} size={270} color="#fff" />
+        </At>
+      )}
+    </>
+  );
+  const rightBehind = (
+    <>
+      {f >= optAt && f < 351 && (
+        <At x={wR / 2} y={900} style={{ transform: "translate(-50%,-50%) rotate(90deg)" }}>
+          <Slam text="options" at={optAt} size={250} color="#fff" step={1} />
+        </At>
+      )}
+      {f >= tWait - 2 && f < 632 && (
+        <At x={wR / 2} y={900} style={{ transform: "translate(-50%,-50%) rotate(-90deg)", opacity: 1 - prog(f, 626, 632) }}>
+          <Slam text={`Waiting${".".repeat(1 + (Math.floor((f - tWait) / 6) % 3))}`} at={tWait - 2} size={230} color={YELLOW} step={1} />
+        </At>
+      )}
+      {f >= t50 - 2 && f < 762 && <Money x={wR / 2} y={760} at={t50} out={756} />}
+      {f >= tMoney - 2 && (
+        <At x={wR / 2} y={760} style={{ transform: "translate(-50%,-50%) rotateY(-18deg)" }}>
+          <Slam text="Money" at={tMoney - 2} size={200} color="#fff" step={1} />
+        </At>
+      )}
     </>
   );
 
-  // label positions; labels shrink with their panel
-  const labelOut = 1 - prog(f, 803, 809);
-  const kL = Math.min(1, (wL - 40) / 470);
-  const kR = Math.min(1, (wR - 40) / 470);
+  const panels = (
+    <>
+      <Panel x={0} w={wL} segs={WALK} clip="walk" slide={-1920 * slide} dim={dimL} gray={gray} tint={heat} behind={leftBehind} fill={fill} />
+      <Panel x={xR} w={wR} segs={CAR} clip="car" slide={1920 * slide} dim={dimR} gray={gray} behind={rightBehind} fill={fill} />
+    </>
+  );
+
   return (
-    <AbsoluteFill style={{ background: "#111", transform: `scale(${zoomOut})` }}>
+    <AbsoluteFill style={{ background: "#0b0b0e", transform: `scale(${zoomOut})` }}>
       {f >= END_FREEZE ? <Freeze frame={END_FREEZE}>{panels}</Freeze> : panels}
-      {/* glowing divider */}
-      <div style={{ position: "absolute", left: wL, top: 0, width: DIV, height: 1920 * (1 - slide) + 1, background: "#fff",
-        boxShadow: `0 0 24px ${YELLOW}, 0 0 50px ${YELLOW}` }} />
+      <div style={{ position: "absolute", left: wL, top: 0, width: DIV, height: 1920 * (1 - slide) + 1, background: "#fff", boxShadow: `0 0 24px ${YELLOW}, 0 0 50px ${YELLOW}` }} />
 
-      {/* OPTION labels */}
-      {labelOut > 0 && (
-        <>
-          <At x={cL} y={150} style={{ opacity: labelOut }}>
-            <Pop at={SPLIT + 10}>
-              <Chip size={26} bg={YELLOW}>Option 1</Chip>
-            </Pop>
-          </At>
-          <At x={cR} y={150} style={{ opacity: labelOut }}>
-            <Pop at={SPLIT + 16}>
-              <Chip size={26}>Option 2</Chip>
-            </Pop>
-          </At>
-          <At x={cL} y={262} style={{ opacity: labelOut, transform: `translate(-50%,-50%) scale(${kL})` }}>
-            <Pop at={SPLIT + 12}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <Icon name="walk" size={92} />
-                <Headline size={118}>Walk</Headline>
-              </div>
-            </Pop>
-          </At>
-          <At x={cR} y={262} style={{ opacity: labelOut, transform: `translate(-50%,-50%) scale(${kR})` }}>
-            <Pop at={SPLIT + 18}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <Icon name="car" size={92} />
-                <Headline size={118}>Car</Headline>
-              </div>
-            </Pop>
-          </At>
-        </>
-      )}
-
-      {/* B: in this heat */}
+      {/* "In this heat" — kept exactly as approved */}
       {f >= 380 && f < 482 && (
         <>
           <At x={wL - 120} y={470} style={{ opacity: 1 - prog(f, 474, 482) }}>
             <Pop at={380}>
-              <Icon name="sun" size={190} style={{ transform: `rotate(${f * 2}deg)`, filter: "drop-shadow(0 0 30px #ffb000)" }} />
+              <Img src={staticFile("icons/sun.svg")} style={{ width: 190, height: 190, transform: `rotate(${f * 2}deg)`, filter: "drop-shadow(0 0 30px #ffb000)" }} />
             </Pop>
           </At>
           <At x={cL} y={640} style={{ opacity: 1 - prog(f, 405, 412) }}>
-            <Pop at={386} rot={-8}>
+            <Pop at={voT(5.1) - 2} rot={-8}>
               <Headline size={104} color={YELLOW}>In this heat</Headline>
             </Pop>
           </At>
         </>
       )}
-
-      {/* C: 36 minutes */}
-      {f >= 414 && f < 482 && <Timer x={cL} y={860} a={416} b={452} out={474} />}
-
-      {/* D: ordering a car / no cars */}
-      {f >= 490 && f < 600 && <RideCard x={cR} y={880} at={492} none={voT(6.98)} out={592} w={Math.min(600, wR - 50)} />}
-
-      {/* E: you wait */}
-      {f >= 596 && f < 642 && (
-        <At x={cR} y={880} style={{ opacity: 1 - prog(f, 636, 642) }}>
-          <Pop at={597}>
-            <div style={{ textAlign: "center" }}>
-              <Icon name="hourglass" size={150} style={{ transform: `rotate(${Math.floor((f - 597) / 15) * 180 + prog((f - 597) % 15, 10, 15) * 180}deg)` }} />
-              <Headline size={110}>Waiting{".".repeat(1 + (Math.floor((f - 597) / 6) % 3))}</Headline>
-            </div>
+      {/* "36 MIN ON FOOT" pill — kept */}
+      {f >= tDone && f < 478 && (
+        <At x={cL} y={1040} style={{ opacity: 1 - prog(f, 472, 478) }}>
+          <Pop at={tDone}>
+            <Chip bg={RED} color="#fff" size={40}>36 min on foot</Chip>
           </Pop>
         </At>
       )}
+      {f >= 490 && f < 594 && <RideCard x={cR} y={1000} at={voT(7.55)} none={voT(9.5)} out={588} w={Math.min(600, wR - 60)} />}
 
-      {/* F: pay 50 for 3 km */}
-      {f >= voT(10.28) - 2 && f < 770 && <Money x={cR} y={860} at={voT(10.28)} km={voT(11.72)} out={762} />}
-
-      {/* G: either way, you lose */}
-      {f >= voT(14.18) && f < 846 && (
-        <At x={540} y={900} style={{ opacity: 1 - prog(f, 838, 846) }}>
-          <Pop at={voT(14.18)} from={2.4} rot={-14}>
+      {f >= lose && f < tTime && (
+        <At x={540} y={1240} style={{ opacity: 1 - prog(f, tTime - 6, tTime) }}>
+          <Pop at={lose} from={2.4} rot={-14}>
             <div style={{ transform: "rotate(-8deg)", border: `12px solid ${RED}`, borderRadius: 26, padding: "8px 40px", background: "rgba(0,0,0,0.25)" }}>
-              <Headline size={200} color={RED} stroke={8}>You lose.</Headline>
+              <Headline size={190} color={RED} stroke={8}>You lose.</Headline>
             </div>
           </Pop>
         </At>
       )}
-
-      {/* H / I: TIME ✕  MONEY ✕ */}
-      {f >= voT(14.97) - 2 && (
-        <At x={cL} y={860}>
-          <Pop at={voT(14.97) - 2} from={1.6}>
-            <div style={{ position: "relative", textAlign: "center" }}>
-              <Icon name="stopwatch" size={130} />
-              <Headline size={150}>Time</Headline>
-              <RedX at={voT(14.97) + 6} size={300} style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }} />
-            </div>
-          </Pop>
-        </At>
-      )}
-      {f >= voT(15.96) - 2 && (
-        <At x={cR} y={860}>
-          <Pop at={voT(15.96) - 2} from={1.6}>
-            <div style={{ position: "relative", textAlign: "center" }}>
-              <Icon name="money" size={130} />
-              <Headline size={150}>Money</Headline>
-              <RedX at={voT(15.96) + 6} size={300} style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }} />
-            </div>
-          </Pop>
-        </At>
-      )}
+      {f >= tTime + 4 && <RedX at={tTime + 4} size={330} style={{ position: "absolute", left: cL - 165, top: 760 - 165 }} />}
+      {f >= tMoney + 4 && <RedX at={tMoney + 4} size={330} style={{ position: "absolute", left: cR - 165, top: 760 - 165 }} />}
       <Flash at={END_FREEZE} dur={8} />
     </AbsoluteFill>
   );
 };
 
-const Timer: React.FC<{ x: number; y: number; a: number; b: number; out: number }> = ({ x, y, a, b, out }) => {
+const Timer: React.FC<{ x: number; y: number; a: number; b: number }> = ({ x, y, a, b }) => {
   const f = useCurrentFrame();
   const m = Math.round(36 * prog(f, a, b, Easing.in(Easing.quad)));
   const done = f >= b;
   const shake = done ? Math.sin((f - b) * 2.2) * Math.max(0, 8 - (f - b)) : 0;
+  const p = usePop(a - 2);
   return (
-    <At x={x} y={y} style={{ opacity: 1 - prog(f, out, out + 6) }}>
-      <Pop at={a - 2}>
-        <div style={{ textAlign: "center", transform: `translateX(${shake}px)` }}>
-          <Icon name="stopwatch" size={120} />
-          <Headline size={done ? 210 : 190} color={done ? RED : YELLOW} stroke={12}>
-            {String(m).padStart(2, "0")}:00
-          </Headline>
-          {done && (
-            <Pop at={b}>
-              <Chip bg={RED} color="#fff" size={40}>36 min on foot</Chip>
-            </Pop>
-          )}
-        </div>
-      </Pop>
+    <At x={x} y={y} style={{ transform: `translate(-50%,-50%) translateX(${shake}px) rotateY(-14deg) scale(${0.6 + 0.4 * p})`, opacity: Math.min(1, p * 3) }}>
+      <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 250, lineHeight: 0.9, color: done ? RED : YELLOW, textShadow: "0 18px 40px rgba(0,0,0,.4)" }}>
+        {String(m).padStart(2, "0")}:00
+      </div>
     </At>
   );
 };
@@ -473,138 +421,121 @@ const RideCard: React.FC<{ x: number; y: number; at: number; none: number; out: 
   return (
     <At x={x} y={y} style={{ opacity: 1 - prog(f, out, out + 6) }}>
       <Pop at={at}>
-        <div style={{ width: w, borderRadius: 40, background: "rgba(255,255,255,0.96)", padding: "34px 30px", boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
-          textAlign: "center", fontFamily: BODY, color: INK, transform: failed ? `translateX(${Math.sin((f - none) * 2) * Math.max(0, 10 - (f - none))}px)` : undefined }}>
-          <div style={{ position: "relative", height: 210, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ width: w, borderRadius: 36, background: "rgba(12,12,16,0.78)", border: "1px solid rgba(255,255,255,0.18)", backdropFilter: "blur(18px)",
+          padding: "34px 30px", boxShadow: "0 20px 60px rgba(0,0,0,0.5)", textAlign: "center", fontFamily: BODY, color: "#fff",
+          transform: failed ? `translateX(${Math.sin((f - none) * 2) * Math.max(0, 10 - (f - none))}px)` : undefined }}>
+          <div style={{ position: "relative", height: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
             {!failed &&
               [0, 1, 2].map((k) => (
-                <div key={k} style={{ position: "absolute", width: 70 + 220 * pulse(k), height: 70 + 220 * pulse(k), borderRadius: "50%",
-                  border: `5px solid ${YELLOW}`, opacity: 1 - pulse(k) }} />
+                <div key={k} style={{ position: "absolute", width: 40 + 200 * pulse(k), height: 40 + 200 * pulse(k), borderRadius: "50%", border: `4px solid ${YELLOW}`, opacity: 1 - pulse(k) }} />
               ))}
-            <Icon name={failed ? "cross" : "car"} size={110} />
+            {!failed && <div style={{ width: 26, height: 26, borderRadius: 13, background: YELLOW, boxShadow: `0 0 20px ${YELLOW}` }} />}
+            {failed && <RedX at={none} size={150} />}
           </div>
-          <div style={{ fontWeight: 900, fontSize: failed ? 46 : 40, color: failed ? RED : INK, textTransform: "uppercase" }}>
+          <div style={{ fontWeight: 900, fontSize: failed ? 44 : 38, letterSpacing: 2, color: failed ? RED : "#fff", textTransform: "uppercase" }}>
             {failed ? "No cars nearby" : `Finding a ride${".".repeat(1 + (Math.floor(f / 6) % 3))}`}
           </div>
-          <div style={{ fontWeight: 600, fontSize: 26, opacity: 0.6, marginTop: 8 }}>{failed ? "Try again later" : "Searching drivers near you"}</div>
         </div>
       </Pop>
     </At>
   );
 };
 
-const Money: React.FC<{ x: number; y: number; at: number; km: number; out: number }> = ({ x, y, at, km, out }) => {
+const Money: React.FC<{ x: number; y: number; at: number; out: number }> = ({ x, y, at, out }) => {
   const f = useCurrentFrame();
   const v = Math.round(50 * prog(f, at, at + 26, Easing.out(Easing.quad)));
   const done = f >= at + 26;
+  const p = usePop(at - 2);
   return (
-    <At x={x} y={y} style={{ opacity: 1 - prog(f, out, out + 6) }}>
-      <Pop at={at}>
-        <div style={{ textAlign: "center" }}>
-          <Icon name="money" size={120} style={{ transform: `translateY(${Math.sin(f / 4) * 6}px)` }} />
-          <Headline size={done ? 230 : 210} color={done ? RED : YELLOW} stroke={12}>{v}</Headline>
-          <Headline size={92}>EGP</Headline>
-          {f >= km && (
-            <div style={{ marginTop: 20 }}>
-              <Pop at={km}>
-                <Chip size={38} bg="#fff">for just 3 km</Chip>
-              </Pop>
-            </div>
-          )}
-        </div>
-      </Pop>
+    <At x={x} y={y} style={{ transform: `translate(-50%,-50%) rotateY(-16deg) scale(${0.6 + 0.4 * p})`, opacity: Math.min(1, p * 3) * (1 - prog(f, out, out + 6)), textAlign: "center" }}>
+      <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 420, lineHeight: 0.85, color: done ? RED : YELLOW, textShadow: "0 18px 40px rgba(0,0,0,.4)" }}>{v}</div>
+      <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 120, lineHeight: 1, color: "#fff", letterSpacing: 6 }}>EGP</div>
     </At>
   );
 };
 
-/* ───────────────────────── captions ───────────────────────── */
+/* ───────────────────────── captions (act 2) ───────────────────────── */
 const Captions: React.FC = () => {
   const f = useCurrentFrame();
-  const items = WORDS.map(([t, w]) => ({ at: voT(t), w }));
+  const items = WORDS.map(([t, w]) => ({ at: voT(t), w, t }));
   let cur = -1;
   for (let i = 0; i < items.length; i++) if (f >= items[i].at) cur = i;
   if (cur < 0) return null;
   const it = items[cur];
   const next = items[cur + 1];
-  const phraseEnd = (() => {
-    const p = VO.find(([a, b]) => WORDS[cur][0] >= a - 0.01 && WORDS[cur][0] < b)!;
-    return s(p[2] + (p[1] - p[0])) + 4;
-  })();
+  const p0 = VO.find(([a, b]) => it.t >= a - 0.01 && it.t < b)!;
+  const phraseEnd = s(p0[2] + (p0[1] - p0[0])) + 3;
   if (f > phraseEnd && (!next || f < next.at)) return null;
   const p = prog(f, it.at, it.at + 4, Easing.out(Easing.back(3)));
   const key = /\d/.test(it.w) || ["heat:", "wait,", "lose.", "money.", "Time,", "cars."].includes(it.w);
   return (
-    <At x={540} y={1610}>
-      <div style={{ transform: `scale(${0.7 + 0.3 * p})` }}>
-        <div style={{ fontFamily: BODY, fontWeight: 900, fontSize: 86, color: key ? YELLOW : "#fff", WebkitTextStroke: `9px ${INK}`,
-          paintOrder: "stroke fill", textShadow: "0 8px 24px rgba(0,0,0,0.6)", whiteSpace: "nowrap" }}>
-          {it.w.replace(/[,.:]$/, "")}
-        </div>
+    <At x={540} y={1640}>
+      <div style={{ transform: `scale(${0.75 + 0.25 * p})`, fontFamily: BODY, fontWeight: 900, fontSize: 72, letterSpacing: 1, color: key ? YELLOW : "#fff",
+        WebkitTextStroke: `8px ${INK}`, paintOrder: "stroke fill", textShadow: "0 8px 24px rgba(0,0,0,0.6)", whiteSpace: "nowrap", textTransform: "uppercase" }}>
+        {it.w.replace(/[,.:]$/, "")}
       </div>
     </At>
   );
 };
 
 /* ───────────────────────── sound ───────────────────────── */
-const vo = VO.map(([a, b, t]) => [s(t), s(t) + s(b - a)] as const);
+const MUSIC_START = 5.49; // "Deep Urban": first kick of the drop at 15.49 s lands on the split
+const voSpans = VO.map(([a, b, t]) => [s(t), s(t) + s(b - a)] as const);
 const musicVol = (f: number) => {
-  const inVo = vo.some(([a, b]) => f >= a - 5 && f <= b + 3);
-  const base = f < SPLIT ? 0.55 : inVo ? 0.17 : 0.42;
-  const fadeIn = interpolate(f, [0, 12], [0, 1], clamp);
+  const inVo = voSpans.some(([a, b]) => f >= a - 5 && f <= b + 3);
+  const base = f < SPLIT ? (inVo ? 0.4 : 0.75) : inVo ? 0.2 : 0.45;
+  const fadeIn = interpolate(f, [0, 10], [0, 1], clamp);
   const fadeOut = interpolate(f, [925, TRAILER_FRAMES - 1], [1, 0], clamp);
   return base * fadeIn * fadeOut;
 };
 
 const Sound: React.FC = () => (
   <>
-    <Audio src={staticFile("music/atoms_in_peace.mp3")} volume={musicVol} />
+    <Audio src={staticFile("music/deep_urban.mp3")} startFrom={s(MUSIC_START)} volume={musicVol} />
     {VO.map(([a, b, t], i) => (
       <Sequence key={i} from={s(t)} durationInFrames={s(b - a) + 2} layout="none">
-        <Audio src={staticFile("media/vo_two_options.wav")} startFrom={s(a)} endAt={s(b)} volume={1} />
+        <Audio src={staticFile("media/vo_main.wav")} startFrom={s(a)} endAt={s(b)} volume={1} />
       </Sequence>
     ))}
     {/* Act 1 */}
-    <Sfx at={0} src="city_traffic" vol={0.16} dur={SPLIT} />
-    <Sfx at={0} src="whoosh_cine" vol={0.6} />
-    <Sfx at={6} src="glitch_text" vol={0.25} dur={30} />
-    <Sfx at={TILT - 2} src="swipe_zoom" vol={0.6} />
-    <Sfx at={SIGN} src="shutter" vol={0.7} />
-    <Sfx at={SIGN + 2} src="hard_pop" vol={0.5} />
-    <Sfx at={RIDE - 3} src="whoosh_fast" vol={0.7} />
-    <Sfx at={RIDE} src="wind_swoosh" vol={0.45} />
-    <Sfx at={RIDE + 8} src="tech_slide" vol={0.5} />
-    <Sfx at={CBD} src="vacuum" vol={0.6} />
-    <Sfx at={CBD + 2} src="confirm" vol={0.5} />
-    <Sfx at={KM} src="bass_hit" vol={0.9} />
-    <Sfx at={KM} src="zoom_impact" vol={0.5} />
-    <Sfx at={SPLIT - 32} src="riser" vol={0.55} />
+    <Sfx at={0} src="city_traffic" vol={0.14} dur={SPLIT} />
+    <Sfx at={0} src="whoosh_cine" vol={0.55} />
+    <Sfx at={6} src="glitch_text" vol={0.22} dur={30} />
+    <Sfx at={TILT - 2} src="swipe_zoom" vol={0.55} />
+    <Sfx at={SIGN} src="shutter" vol={0.65} />
+    <Sfx at={RIDE - 3} src="whoosh_fast" vol={0.65} />
+    <Sfx at={RIDE} src="wind_swoosh" vol={0.4} />
+    <Sfx at={RIDE + 6} src="tech_slide" vol={0.45} />
+    <Sfx at={DOORS_CLOSE} src="car_door" vol={0.6} />
+    <Sfx at={DOORS_OPEN} src="vacuum" vol={0.6} />
+    <Sfx at={U_KM} src="bass_hit" vol={0.9} />
+    <Sfx at={U_KM} src="zoom_impact" vol={0.45} />
+    <Sfx at={SPLIT - 32} src="riser" vol={0.5} />
     {/* Act 2 */}
-    <Sfx at={SPLIT - 2} src="trailer_whoosh_impact" vol={0.55} dur={90} />
-    <Sfx at={SPLIT + 10} src="bubble_pop" vol={0.5} />
-    <Sfx at={SPLIT + 16} src="bubble_pop" vol={0.5} />
-    <Sfx at={351} src="whoosh_fast" vol={0.55} />
-    <Sfx at={380} src="heartbeat" vol={0.6} />
-    <Sfx at={416} src="tick_fast" vol={0.55} dur={36} />
-    <Sfx at={452} src="bass_hit" vol={0.9} />
-    <Sfx at={480} src="whoosh_fast" vol={0.55} />
-    <Sfx at={492} src="phone_typing" vol={0.45} dur={50} />
-    <Sfx at={520} src="msg_pop" vol={0.45} />
-    <Sfx at={voT(6.98)} src="glitch_break" vol={0.6} />
-    <Sfx at={597} src="ticktock" vol={0.5} dur={44} />
+    <Sfx at={SPLIT - 2} src="trailer_whoosh_impact" vol={0.5} dur={90} />
+    <Sfx at={voT(3.14)} src="hard_pop" vol={0.35} />
+    <Sfx at={voT(3.52)} src="sweep" vol={0.45} />
+    <Sfx at={351} src="whoosh_fast" vol={0.5} />
+    <Sfx at={voT(5.1)} src="heartbeat" vol={0.6} />
+    <Sfx at={voT(5.59)} src="tick_fast" vol={0.55} dur={32} />
+    <Sfx at={voT(5.59) + 32} src="bass_hit" vol={0.85} />
+    <Sfx at={480} src="whoosh_fast" vol={0.5} />
+    <Sfx at={voT(7.55)} src="phone_typing" vol={0.4} dur={45} />
+    <Sfx at={voT(9.5)} src="glitch_break" vol={0.6} />
+    <Sfx at={voT(10.8) - 2} src="ticktock" vol={0.45} dur={38} />
     {[0, 5, 10, 15, 20].map((k) => (
-      <Sfx key={k} at={voT(10.28) + k} src="atm_key" vol={0.35} dur={8} />
+      <Sfx key={k} at={voT(12.38) + k} src="atm_key" vol={0.32} dur={8} />
     ))}
-    <Sfx at={voT(10.28) + 26} src="coins" vol={0.7} />
-    <Sfx at={voT(11.72)} src="tech_slide" vol={0.45} />
-    <Sfx at={768} src="whoosh_cine" vol={0.5} />
-    <Sfx at={voT(14.18)} src="buzzer" vol={0.45} dur={40} />
-    <Sfx at={voT(14.18)} src="zoom_impact" vol={0.7} />
-    <Sfx at={voT(14.97) - 2} src="bass_hit" vol={0.8} />
-    <Sfx at={voT(14.97) + 6} src="tick_single" vol={0.6} />
-    <Sfx at={voT(15.96) - 2} src="bass_hit" vol={0.8} />
-    <Sfx at={voT(15.96) + 4} src="money_drop" vol={0.7} />
-    <Sfx at={END_FREEZE} src="shutter" vol={0.7} />
-    <Sfx at={END_FREEZE} src="deep_impact" vol={0.6} />
+    <Sfx at={voT(12.38) + 26} src="coins" vol={0.65} />
+    <Sfx at={762} src="whoosh_cine" vol={0.45} />
+    <Sfx at={voT(15.94)} src="buzzer" vol={0.4} dur={40} />
+    <Sfx at={voT(15.94)} src="zoom_impact" vol={0.7} />
+    <Sfx at={voT(16.67) - 2} src="bass_hit" vol={0.8} />
+    <Sfx at={voT(16.67) + 4} src="tick_single" vol={0.55} />
+    <Sfx at={voT(17.44) - 2} src="bass_hit" vol={0.8} />
+    <Sfx at={voT(17.44) + 4} src="money_drop" vol={0.65} />
+    <Sfx at={END_FREEZE} src="shutter" vol={0.65} />
+    <Sfx at={END_FREEZE} src="deep_impact" vol={0.55} />
   </>
 );
 
