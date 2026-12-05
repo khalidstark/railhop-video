@@ -1,0 +1,127 @@
+import React from "react";
+import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { BODY, Sfx, YELLOW, clamp, prog, useFonts } from "../kit";
+import { trailerMusicVol } from "../Trailer";
+import cfg from "../../public/film/segments.json";
+
+/**
+ * The whole RAILHOP film: every block render in script order, one continuous music bed,
+ * a transition at each join (flash + whoosh, light leak on the bigger scene changes), and the logo outro.
+ */
+type Seg = { id: string; src: string; startFrom: number; from: number; dur: number; kind: "trailer" | "talk" | "outro" };
+const SEGS = (cfg as unknown as { segments: Seg[]; total: number }).segments;
+const OUTRO_CARD = 75; // logo card after the last shot
+export const FILM_FRAMES = (cfg as unknown as { total: number }).total + OUTRO_CARD;
+const MUSIC_START = 5.49; // same offset as the trailer, so the drop still lands on its split
+const TRAILER_END = SEGS[0]?.kind === "trailer" ? SEGS[0].dur : 0;
+const JOINS = SEGS.slice(1).map((s) => s.from);
+// joins that change world (on-camera ↔ collage/outro) get a light leak as well as the flash
+const LEAK_AT = new Set(SEGS.filter((s) => s.id === "b03" || s.id === "vo06" || s.id === "vo13" || s.kind === "outro").map((s) => s.from));
+
+const musicVol = (f: number) => {
+  if (f < TRAILER_END) return trailerMusicVol(f);
+  const nearJoin = JOINS.some((j) => f > j - 14 && f < j + 16);
+  const swell = JOINS.reduce((m, j) => Math.max(m, interpolate(f, [j - 14, j - 2, j + 6, j + 16], [0, 1, 1, 0], clamp)), 0);
+  const outro = SEGS.find((s) => s.kind === "outro");
+  if (outro && f >= outro.from) {
+    const end = FILM_FRAMES;
+    return interpolate(f, [outro.from, outro.from + 12, end - 40, end - 1], [0.12, 0.5, 0.5, 0], clamp);
+  }
+  const base = 0.1;
+  return nearJoin ? base + (0.38 - base) * swell : base;
+};
+
+const Flash: React.FC<{ at: number; dur?: number; color?: string; peak?: number }> = ({ at, dur = 7, color = "#fff", peak = 0.75 }) => {
+  const f = useCurrentFrame();
+  const o = interpolate(f, [at - 2, at, at + dur], [0, peak, 0], clamp);
+  return <AbsoluteFill style={{ background: color, opacity: o, mixBlendMode: "screen", pointerEvents: "none" }} />;
+};
+
+const Leak: React.FC<{ at: number }> = ({ at }) => {
+  const f = useCurrentFrame();
+  const o = interpolate(f, [at - 8, at, at + 14], [0, 0.9, 0], clamp);
+  return (
+    <Sequence from={at - 8} durationInFrames={24} layout="none">
+      <AbsoluteFill style={{ mixBlendMode: "screen", opacity: o }}>
+        <OffthreadVideo src={staticFile("bike/leak_amber.mp4")} startFrom={120} muted style={{ width: 1080, height: 1920 }} />
+      </AbsoluteFill>
+    </Sequence>
+  );
+};
+
+const Logo: React.FC<{ size: number }> = ({ size }) => (
+  // RAILHOP mark, copied from the team prototype (Railhop_RealMap_IdentityFlow_Prototype.html header)
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+    <path d="M9 26V12C9 9.8 11.7 8.8 13.1 10.5L22.9 25.5C24.3 27.2 27 26.2 27 24V10" stroke="#16B8A6" strokeWidth={3.2} strokeLinecap="round" />
+    <circle cx="9" cy="26" r="3.5" fill="#FFFFFF" />
+    <circle cx="27" cy="10" r="3.5" fill="#4C85E8" />
+  </svg>
+);
+
+const OutroCard: React.FC<{ from: number }> = ({ from }) => {
+  const f = useCurrentFrame();
+  const t = f - from;
+  if (t < 0) return null;
+  const dark = prog(t, 0, 20);
+  const mark = prog(t, 8, 26, Easing.out(Easing.back(1.6)));
+  const word = prog(t, 18, 34, Easing.out(Easing.cubic));
+  const tag1 = prog(t, 36, 48);
+  const tag2 = prog(t, 46, 58);
+  return (
+    <AbsoluteFill style={{ background: `rgba(8,14,22,${0.82 * dark})`, alignItems: "center", justifyContent: "center" }}>
+      <div style={{ transform: `scale(${0.6 + 0.4 * mark})`, opacity: mark }}>
+        <Logo size={260} />
+      </div>
+      <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 190, color: "#fff", letterSpacing: 10, marginTop: 10,
+        opacity: word, transform: `translateY(${(1 - word) * 40}px)` }}>
+        RAILHOP
+      </div>
+      <div style={{ fontFamily: BODY, fontWeight: 900, fontSize: 44, letterSpacing: 6, color: "#fff", marginTop: 18, opacity: tag1, textTransform: "uppercase" }}>
+        Close the gap.
+      </div>
+      <div style={{ fontFamily: BODY, fontWeight: 900, fontSize: 44, letterSpacing: 6, color: YELLOW, marginTop: 6, opacity: tag2, textTransform: "uppercase" }}>
+        Complete the journey.
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const Film: React.FC = () => {
+  useFonts();
+  const f = useCurrentFrame();
+  const outro = SEGS.find((s) => s.kind === "outro");
+  const outroEnd = outro ? outro.from + outro.dur : 0;
+  return (
+    <AbsoluteFill style={{ background: "#000" }}>
+      {SEGS.map((s) => (
+        <Sequence key={s.id} from={s.from} durationInFrames={s.dur}>
+          {s.kind === "outro" ? (
+            // last bike shot: slowed, then held under the logo card
+            <AbsoluteFill style={{ filter: "saturate(1.1)" }}>
+              <OffthreadVideo src={staticFile(s.src)} startFrom={s.startFrom} playbackRate={0.6} muted style={{ width: 1080, height: 1920 }} />
+            </AbsoluteFill>
+          ) : (
+            <OffthreadVideo src={staticFile(s.src)} startFrom={s.startFrom}
+              volume={(lf) => interpolate(lf, [0, 3, s.dur - 4, s.dur], [0, 1, 1, 0], clamp)}
+              style={{ width: 1080, height: 1920 }} />
+          )}
+        </Sequence>
+      ))}
+
+      {JOINS.map((j) => (
+        <React.Fragment key={j}>
+          {LEAK_AT.has(j) && <Leak at={j} />}
+          <Flash at={j} dur={LEAK_AT.has(j) ? 9 : 6} peak={LEAK_AT.has(j) ? 0.55 : 0.4} />
+        </React.Fragment>
+      ))}
+      {outro && <OutroCard from={outroEnd - 50} />}
+      <AbsoluteFill style={{ background: "#000", opacity: interpolate(f, [FILM_FRAMES - 18, FILM_FRAMES - 1], [0, 1], clamp) }} />
+
+      <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={Math.round(MUSIC_START * 30)} volume={musicVol} />
+      {JOINS.map((j) => (
+        <Sfx key={j} at={j - 5} src={LEAK_AT.has(j) ? "whoosh_cine" : "whoosh_fast"} vol={0.4} dur={30} />
+      ))}
+      {outro && <Sfx at={outroEnd - 12} src="deep_impact" vol={0.45} dur={90} />}
+    </AbsoluteFill>
+  );
+};

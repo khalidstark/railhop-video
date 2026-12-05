@@ -1,0 +1,77 @@
+{
+ "segments": [
+  {
+   "id": "trailer",
+   "src": "film/trailer.mp4",
+   "startFrom": 0,
+   "from": 0,
+   "dur": 930,
+   "kind": "trailer"
+  },
+  {
+   "id": "b03",
+   "src": "film/b03.mp4",
+   "startFrom": 0,
+   "from": 930,
+   "dur": 1314,
+   "kind": "talk"
+  },
+  {
+   "id": "vo06",
+   "src": "film/vo06.mp4",
+   "startFrom": 0,
+   "from": 2244,
+   "dur": 324,
+   "kind": "talk"
+  },
+  {
+   "id": "b07",
+   "src": "film/b07.mp4",
+   "startFrom": 0,
+   "from": 2568,
+   "dur": 1156,
+   "kind": "talk"
+  },
+  {
+   "id": "b08",
+   "src": "film/b08.mp4",
+   "startFrom": 0,
+   "from": 3724,
+   "dur": 868,
+   "kind": "talk"
+  },
+  {
+   "id": "b10",
+   "src": "film/b10.mp4",
+   "startFrom": 0,
+   "from": 4592,
+   "dur": 883,
+   "kind": "talk"
+  },
+  {
+   "id": "vo13",
+   "src": "film/vo13.mp4",
+   "startFrom": 0,
+   "from": 5475,
+   "dur": 683,
+   "kind": "talk"
+  },
+  {
+   "id": "b14",
+   "src": "film/b14.mp4",
+   "startFrom": 0,
+   "from": 6158,
+   "dur": 630,
+   "kind": "talk"
+  },
+  {
+   "id": "outro",
+   "src": "film/outro.mp4",
+   "startFrom": 390,
+   "from": 6788,
+   "dur": 140,
+   "kind": "outro"
+  }
+ ],
+ "total": 6928
+}
