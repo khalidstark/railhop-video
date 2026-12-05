@@ -56,9 +56,10 @@ export const usePop = (at: number, damping = 11, stiffness = 180) => {
 
 /** One sound effect at a frame. */
 /** Optional global ducking: returns a gain (0..1) for an absolute frame — used to keep SFX under the voice. */
-let sfxDuck: (absFrame: number) => number = () => 1;
-export const setSfxDuck = (fn: (absFrame: number) => number) => {
-  sfxDuck = fn;
+const sfxDucks: Record<string, (absFrame: number) => number> = {};
+/** Register ducking for one composition id (or "*" for every composition in the bundle). */
+export const setSfxDuck = (fn: (absFrame: number) => number, compositionId = "*") => {
+  sfxDucks[compositionId] = fn;
 };
 
 export const Sfx: React.FC<{ at: number; src: string; vol?: number; dur?: number; from?: number }> = ({
@@ -67,11 +68,15 @@ export const Sfx: React.FC<{ at: number; src: string; vol?: number; dur?: number
   vol = 0.8,
   dur,
   from = 0,
-}) => (
-  <Sequence from={at} durationInFrames={dur ?? 600} layout="none">
-    <Audio src={staticFile(`sfx/${src}.mp3`)} volume={(lf) => vol * sfxDuck(at + lf)} startFrom={from} />
-  </Sequence>
-);
+}) => {
+  const { id } = useVideoConfig();
+  const duck = sfxDucks[id] ?? sfxDucks["*"] ?? (() => 1);
+  return (
+    <Sequence from={at} durationInFrames={dur ?? 600} layout="none">
+      <Audio src={staticFile(`sfx/${src}.mp3`)} volume={(lf) => vol * duck(at + lf)} startFrom={from} />
+    </Sequence>
+  );
+};
 
 export const Icon: React.FC<{ name: string; size: number; style?: React.CSSProperties }> = ({ name, size, style }) => (
   <Img src={staticFile(`icons/${name}.svg`)} style={{ width: size, height: size, ...style }} />

@@ -476,7 +476,7 @@ const Captions: React.FC = () => {
 /* ───────────────────────── sound ───────────────────────── */
 const MUSIC_START = 5.49; // "Deep Urban": first kick of the drop at 15.49 s lands on the split
 const voSpans = VO.map(([a, b, t]) => [s(t), s(t) + s(b - a)] as const);
-setSfxDuck((f) => (voSpans.some(([a, b]) => f >= a - 2 && f <= b + 2) ? 0.3 : 1));
+setSfxDuck((f) => (voSpans.some(([a, b]) => f >= a - 2 && f <= b + 2) ? 0.3 : 1), "Trailer");
 const musicVol = (f: number) => {
   const inVo = voSpans.some(([a, b]) => f >= a - 8 && f <= b + 6);
   const base = f < SPLIT ? (inVo ? 0.15 : 0.7) : inVo ? 0.085 : 0.38;
