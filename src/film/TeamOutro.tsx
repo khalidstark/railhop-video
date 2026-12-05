@@ -1,17 +1,14 @@
 import React from "react";
-import { AbsoluteFill, Easing, Img, Loop, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
-import { Station } from "./Station";
+import { AbsoluteFill, Easing, Img, Loop, OffthreadVideo, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, INK, Sfx, YELLOW, clamp, prog, useFonts } from "../kit";
 
 /**
  * Team outro: the four CS members in a split screen (silent talking clips + their sticker sprites),
  * then Ahmed (business) squeezes in from the middle and makes himself a space. Ends on the QR note.
  */
-// station scene (0–STATION_END), scroll down (G0 → G0+30), then the team grid + end card on its own timeline
-const G0 = 90;
-const STATION_END = 120;
+// the team grid + end card (the station scene that used to open this outro is now the film's opening, src/film/Intro.tsx)
 const GRID_FRAMES = 325;
-export const TEAM_FRAMES = G0 + GRID_FRAMES;
+export const TEAM_FRAMES = GRID_FRAMES;
 // end-card links (real QR images in public/team/). Add the live site here once known: { label, text, qr }
 const LINKS: { label: string; text: string; qr: string }[] = [
   { label: "The code", text: "github.com/khalidstark/railhop", qr: "team/qr_repo.png" },
@@ -199,29 +196,19 @@ const TeamGrid: React.FC = () => {
   );
 };
 
-/** The team outro: our characters in the monorail station, the camera scrolls down into the team grid, then the QR end card. */
+/** The team outro: straight into the team grid (the station scene moved to the film's opening, Intro.tsx), then the QR end card. */
 export const TeamOutro: React.FC = () => {
   useFonts();
   const f = useCurrentFrame();
-  const sc = prog(f, G0, G0 + 30, Easing.inOut(Easing.cubic));
-  const vel = Math.abs(prog(f, G0, G0 + 30, Easing.inOut(Easing.cubic)) - prog(f - 1, G0, G0 + 30, Easing.inOut(Easing.cubic))) * 1920;
-  const blur = Math.min(10, vel / 14);
+  const rise = prog(f, 0, 14, Easing.out(Easing.cubic));
   const fadeIn = interpolate(f, [0, 8], [1, 0], clamp);
   return (
     <AbsoluteFill style={{ background: "#0a0d12" }}>
-      {f < STATION_END && (
-        <AbsoluteFill style={{ transform: `translateY(${-1920 * sc}px)`, filter: blur > 0.3 ? `blur(${blur}px)` : undefined }}>
-          <Station />
-        </AbsoluteFill>
-      )}
-      <Sequence from={G0}>
-        <AbsoluteFill style={{ transform: `translateY(${1920 * (1 - sc)}px)`, filter: blur > 0.3 ? `blur(${blur}px)` : undefined }}>
-          <TeamGrid />
-        </AbsoluteFill>
-      </Sequence>
+      <AbsoluteFill style={{ transform: `translateY(${180 * (1 - rise)}px)` }}>
+        <TeamGrid />
+      </AbsoluteFill>
       <AbsoluteFill style={{ background: "#000", opacity: fadeIn, pointerEvents: "none" }} />
-      <Sfx at={G0 - 4} src="whoosh_cine" vol={0.45} />
-      <Sfx at={G0 + 28} src="bass_hit" vol={0.35} />
+      <Sfx at={0} src="whoosh_cine" vol={0.35} />
     </AbsoluteFill>
   );
 };
