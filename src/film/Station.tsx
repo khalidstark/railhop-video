@@ -236,8 +236,8 @@ export const Station: React.FC = () => {
   const push = 1 + 0.05 * prog(f, 0, 120, (x) => x);
   const drift = -24 * prog(f, 0, 120, (x) => x);
 
-  // Mena walks right → left across the middle of the platform
-  const menaX = interpolate(f, [0, 120], [1150, 170], clamp);
+  // Mena walks forward (his sticker faces right): in from the left, across the platform, and out of frame on the right
+  const menaX = interpolate(f, [0, 112], [60, 1250], clamp);
   // Rushdy: one fast pass left → right in the foreground, then back right → left a little further away
   const r1 = interpolate(f, [16, 52], [-330, 1420], clamp);
   const r2 = interpolate(f, [66, 100], [1420, -330], clamp);
