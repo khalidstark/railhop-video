@@ -125,7 +125,7 @@ export const PricesVO: React.FC = () => {
   const route = prog(f, tFrom, t17, Easing.inOut(Easing.cubic));
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <BikeBG start={9.4} rate={0.8} dim={0.5} />
+      <BikeBG start={7.5} rate={0.6} dim={0.5} />
       <Vignette />
       {/* first km */}
       <At x={540} y={560}>

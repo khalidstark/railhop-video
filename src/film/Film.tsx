@@ -21,6 +21,17 @@ const JOINS = SEGS.slice(1).map((s) => s.from);
 // joins that change world (on-camera ↔ collage/outro) get a light leak as well as the flash
 const LEAK_AT = new Set(SEGS.filter((s) => ["b03", "vo06", "vo12", "vo13", "vo16", "vo18"].includes(s.id) || s.kind === "outro").map((s) => s.from));
 
+// stray off-camera voice to silence inside a block: [block id, from s, to s]
+const MUTES: [string, number, number][] = [
+  ["b08", 1.36, 1.95], // the prompter's "a ride" between "And there are rules" and "A rider…"
+];
+const muteGain = (id: string, lf: number) => {
+  const t = lf / 30;
+  let g = 1;
+  for (const [mid, a, b] of MUTES) if (mid === id) g *= interpolate(t, [a - 0.03, a, b, b + 0.03], [1, 0, 0, 1], clamp);
+  return g;
+};
+
 const musicVol = (f: number) => {
   if (f < TRAILER_END) return trailerMusicVol(f);
   const nearJoin = JOINS.some((j) => f > j - 14 && f < j + 16);
@@ -110,7 +121,7 @@ export const Film: React.FC = () => {
             </AbsoluteFill>
           ) : (
             <OffthreadVideo src={staticFile(s.src)} startFrom={s.startFrom}
-              volume={(lf) => interpolate(lf, [0, 3, s.dur - 4, s.dur], [0, 1, 1, 0], clamp)}
+              volume={(lf) => interpolate(lf, [0, 3, s.dur - 4, s.dur], [0, 1, 1, 0], clamp) * muteGain(s.id, lf)}
               style={{ width: 1080, height: 1920 }} />
           )}
         </Sequence>

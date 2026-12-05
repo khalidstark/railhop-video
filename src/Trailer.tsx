@@ -56,17 +56,18 @@ const U_KM = voT(1.7);
 const U_AWAY = voT(2.44);
 
 /* ───────────────────────── helpers ───────────────────────── */
-const Clip: React.FC<{ src: string; start: number; rate?: number; zoom?: (f: number) => number; filter?: string; transparent?: boolean }> = ({
+const Clip: React.FC<{ src: string; start: number; rate?: number; zoom?: (f: number) => number; filter?: string; transparent?: boolean; origin?: string }> = ({
   src,
   start,
   rate = 1,
   zoom,
   filter,
   transparent,
+  origin,
 }) => {
   const f = useCurrentFrame();
   return (
-    <AbsoluteFill style={{ transform: `scale(${zoom ? zoom(f) : 1})`, filter }}>
+    <AbsoluteFill style={{ transform: `scale(${zoom ? zoom(f) : 1})`, transformOrigin: origin, filter }}>
       <OffthreadVideo src={staticFile(`media/${src}`)} startFrom={s(start)} playbackRate={rate} muted transparent={transparent}
         style={{ width: 1080, height: 1920, objectFit: "cover" }} />
     </AbsoluteFill>
@@ -172,10 +173,10 @@ const Act1: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Sequence from={0} durationInFrames={TILT}>
-        <Clip src="lotus.mp4" start={0.5} rate={1.6} zoom={(lf) => 1.06 + lf * 0.0012} />
+        <Clip src="lotus.mp4" start={0.5} rate={1.6} origin="50% 0%" zoom={(lf) => 1.24 + lf * 0.0012} />
       </Sequence>
       <Sequence from={TILT} durationInFrames={RIDE - TILT}>
-        <Clip src="lotus.mp4" start={4.4} rate={1.5} zoom={(lf) => 1.02 + 0.12 * prog(lf + TILT, SIGN, SIGN + 6, Easing.out(Easing.back(2)))} />
+        <Clip src="lotus.mp4" start={4.4} rate={1.5} origin="50% 0%" zoom={(lf) => 1.22 + 0.1 * prog(lf + TILT, SIGN, SIGN + 6, Easing.out(Easing.back(2)))} />
       </Sequence>
       <Sequence from={RIDE} durationInFrames={CBD + 14 - RIDE}>
         <Clip src="train.mp4" start={1.5} rate={2.2} zoom={(lf) => 1.12 - lf * 0.0015} filter="brightness(0.75)" />

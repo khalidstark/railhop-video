@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, Freeze, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, HEAD, INK, RED, YELLOW, clamp, prog, s } from "../../kit";
 
 /* Student-interview montage: ~3.4 s of overlapping answers, then one clear line ("if not time, then money"). */
@@ -113,11 +113,11 @@ export const Montage: React.FC = () => {
   for (let k = 0; k < CARDS.length; k++) if (lf >= CARDS[k][0]) top = k;
   const shake = chaos ? Math.sin(lf * 1.7) * 3 : 0;
   const keyZoom = interpolate(lf, [KEY_AT, FREEZE], [1.05, 1.11], clamp);
-  const freezeZoom = interpolate(lf, [FREEZE, FREEZE + 20], [0, 0.06], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const gray = prog(lf, FREEZE, FREEZE + 8);
+  const freezeZoom = 0;
+  const gray = 0;
   const keyLayer = (person: boolean) => (
-    <AbsoluteFill style={{ transform: `scale(${keyZoom + freezeZoom})`, transformOrigin: "60px 700px", filter: `${GRADE} grayscale(${gray * 0.85})` }}>
-      <OffthreadVideo src={M(person ? "s4_7c26_person.webm" : "s4_7c26.mp4")} startFrom={s(KEY_FROM)} muted transparent={person} style={{ width: 1080, height: 1920 }} />
+    <AbsoluteFill style={{ transform: `scale(${keyZoom + freezeZoom})`, transformOrigin: "50% 45%", filter: `${GRADE} grayscale(${gray * 0.85})` }}>
+      <OffthreadVideo src={M(person ? "k_0d25_person.webm" : "k_0d25.mp4")} startFrom={0} muted transparent={person} style={{ width: 1080, height: 1920 }} />
     </AbsoluteFill>
   );
   const keyScene = (
@@ -150,7 +150,7 @@ export const Montage: React.FC = () => {
           {CARDS.map((c, k) => (lf >= c[0] && k >= top - 4 ? <Card key={k} lf={lf} k={k} /> : null))}
         </AbsoluteFill>
       )}
-      {!chaos && (lf >= FREEZE ? <Freeze frame={FREEZE}>{keyScene}</Freeze> : keyScene)}
+      {!chaos && keyScene}
 
       {[0, 30, 60, 84].map((a, i) => <Leak key={a} at={a} src={i % 2 ? "leak_burn.mp4" : "leak_amber.mp4"} from={i * 20} dur={14} o={0.55} />)}
       <Leak at={KEY_AT - 4} src="leak_burn.mp4" from={30} dur={22} o={0.9} />

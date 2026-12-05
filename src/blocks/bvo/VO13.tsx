@@ -199,7 +199,7 @@ const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, m
     <Sfx at={529} src="coins" vol={0.45} />
     <Sfx at={E_END - 4} src="whoosh_fast" vol={0.4} />
     <Sfx at={566} src="trailer_impact" vol={0.35} />
-    <Sfx at={F_END - 4} src="whoosh_cine" vol={0.4} />
+    <Sfx at={F_END + 2} src="hard_pop" vol={0.25} />
     <Sfx at={640} src="tick_single" vol={0.4} />
     <Sfx at={652} src="tick_single" vol={0.4} />
     <Sfx at={664} src="lock_success" vol={0.35} />
@@ -211,7 +211,7 @@ export const BlockVO13: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
   useFonts();
   const f = useCurrentFrame();
   const zA = (fr: number) => 1.0 + 0.06 * prog(fr, 0, A_END, (x) => x);
-  const zF = (fr: number) => 1.08 + 0.05 * prog(fr, E_END, F_END, (x) => x);
+  const zF = (fr: number) => 1.08 + 0.07 * prog(fr, E_END, VO13_FRAMES, (x) => x);
   const jit = [[-70, -9], [50, 7], [-25, -4], [80, 11], [-55, -7], [35, 6]];
   const evenO = 1;
   return (
@@ -273,26 +273,22 @@ export const BlockVO13: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
       )}
 
       {/* "Without any van driving around the city" */}
-      <OnCam clip="c13" from={E_END} to={F_END} zoom={zF}
+      <OnCam clip="c13" from={E_END} to={VO13_FRAMES} zoom={zF}
         behind={f >= 562 && (
           <At x={540} y={540} style={{ transform: "translate(-50%,-50%) rotateY(14deg)" }}>
-            <Slam text="No vans" at={562} size={270} color="#fff" step={2} />
+            {f < F_END + 4 ? (
+              <Slam text="No vans" at={562} size={270} color="#fff" step={2} />
+            ) : (
+              <Slam text="In place" at={F_END + 4} size={250} color={YELLOW} step={2} />
+            )}
           </At>
         )} />
-
-      {/* all bikes in their places: the proposed community moves land */}
-      <OpsPanel from={F_END} to={VO13_FRAMES} tilt={18} zoom={(fr) => 1.0 - 0.1 * prog(fr, F_END, VO13_FRAMES, (x) => x)}>
-        <BikeDot a={M.d7A} b={M.azA} t0={624} t1={650} f={f} />
-        <BikeDot a={M.msA} b={M.azB} t0={630} t1={660} f={f} />
-        <BikeDot a={M.d7A} b={M.d7B} t0={636} t1={652} f={f} />
-      </OpsPanel>
 
       <Flash at={A_END} dur={5} peak={0.4} />
       <Flash at={B_END} dur={5} peak={0.3} />
       <Flash at={C1_END} dur={5} peak={0.3} />
       <Flash at={C2_END} dur={5} color={TEAL} peak={0.3} />
       <Flash at={E_END} dur={5} peak={0.35} />
-      <Flash at={F_END} dur={5} peak={0.3} />
       <Captions words={WORDS} />
       <Finish />
       <Sound withMusic={withMusic} muteVo={muteVo} />
