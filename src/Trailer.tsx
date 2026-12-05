@@ -477,6 +477,9 @@ const Captions: React.FC = () => {
 const MUSIC_START = 5.49; // "Deep Urban": first kick of the drop at 15.49 s lands on the split
 const voSpans = VO.map(([a, b, t]) => [s(t), s(t) + s(b - a)] as const);
 setSfxDuck((f) => (voSpans.some(([a, b]) => f >= a - 2 && f <= b + 2) ? 0.3 : 1), "Trailer");
+export const trailerMusicVol = (f: number) => {
+  return musicVol(f);
+};
 const musicVol = (f: number) => {
   const inVo = voSpans.some(([a, b]) => f >= a - 8 && f <= b + 6);
   const base = f < SPLIT ? (inVo ? 0.15 : 0.7) : inVo ? 0.085 : 0.38;
@@ -487,7 +490,7 @@ const musicVol = (f: number) => {
 
 const Sound: React.FC = () => (
   <>
-    <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={s(MUSIC_START)} volume={musicVol} />
+    {!getInputProps().noMusic && <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={s(MUSIC_START)} volume={musicVol} />}
     {VO.map(([a, b, t], i) => (
       <Sequence key={i} from={s(t)} durationInFrames={s(b - a) + 2} layout="none">
         <Audio src={staticFile("media/vo_main.wav")} startFrom={s(a)} endAt={s(b)} volume={getInputProps().muteVo ? 0 : 1.15} />
