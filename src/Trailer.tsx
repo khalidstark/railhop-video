@@ -11,7 +11,7 @@ import {
   staticFile,
   useCurrentFrame,
 } from "remotion";
-import { BODY, Chip, Finish, Headline, INK, Neon, RED, RedX, Sfx, YELLOW, clamp, prog, s, useFonts, usePop } from "./kit";
+import { BODY, Finish, Headline, INK, Neon, RED, RedX, Sfx, YELLOW, clamp, prog, s, useFonts, usePop } from "./kit";
 
 /* ───────────────────────── timing (frames @30fps) ───────────────────────── */
 const TILT = 73; // tilt up to the Al-Lotus sign
@@ -225,6 +225,9 @@ const Act1: React.FC = () => {
   );
 };
 
+/** Short horizontal jitter right after a word lands. */
+const glitch = (f: number, at: number) => (f >= at && f < at + 8 ? ((f * 37) % 7) - 3 : 0) * 4;
+
 /* ───────────────────────── Act 2: split screen ───────────────────────── */
 type Seg = { from: number; to: number; start: number; rate: number; cx: number };
 
@@ -260,7 +263,7 @@ const Panel: React.FC<{
       const tx = Math.min(0, Math.max(w - 1080, w / 2 - g.cx * 1080));
       return (
         <Sequence key={src + (extra ? "f" : "") + i} from={g.from} durationInFrames={g.to - g.from} layout="none">
-          <div style={{ position: "absolute", left: tx, top: 0, width: 1080, height: 1920, filter: `grayscale(${gray}) contrast(${1 + gray * 0.15}) ${extra ?? ""}` }}>
+          <div style={{ position: "absolute", left: tx, top: 0, width: 1080, height: 1920, filter: extra ?? `grayscale(${gray}) contrast(${1 + gray * 0.15})` }}>
             <OffthreadVideo src={staticFile(`media/${src}`)} startFrom={s(g.start)} playbackRate={g.rate} muted transparent={transparent}
               style={{ width: 1080, height: 1920 }} />
           </div>
@@ -318,6 +321,11 @@ const Split: React.FC = () => {
         </At>
       )}
       {f >= t36 - 2 && f < 478 && <Timer x={wL / 2} y={700} a={t36} b={tDone} />}
+      {f >= lose - 1 && f < tTime - 2 && (
+        <At x={wL / 2} y={400} style={{ transform: `translate(-50%,-50%) rotateY(18deg) translateX(${glitch(f, lose)}px)`, opacity: 1 - prog(f, tTime - 6, tTime - 2) }}>
+          <Slam text="You" at={lose - 1} size={300} color="#fff" />
+        </At>
+      )}
       {f >= tTime - 2 && (
         <At x={wL / 2} y={760} style={{ transform: "translate(-50%,-50%) rotateY(18deg)" }}>
           <Slam text="Time" at={tTime - 2} size={270} color="#fff" />
@@ -338,6 +346,11 @@ const Split: React.FC = () => {
         </At>
       )}
       {f >= t50 - 2 && f < 762 && <Money x={wR / 2} y={760} at={t50} out={756} />}
+      {f >= lose + 3 && f < tTime - 2 && (
+        <At x={wR / 2} y={400} style={{ transform: `translate(-50%,-50%) rotateY(-18deg) translateX(${-glitch(f, lose + 3)}px)`, opacity: 1 - prog(f, tTime - 6, tTime - 2) }}>
+          <Slam text="Lose." at={lose + 3} size={250} color={RED} step={1} />
+        </At>
+      )}
       {f >= tMoney - 2 && (
         <At x={wR / 2} y={760} style={{ transform: "translate(-50%,-50%) rotateY(-18deg)" }}>
           <Slam text="Money" at={tMoney - 2} size={200} color="#fff" step={1} />
@@ -373,27 +386,8 @@ const Split: React.FC = () => {
           </At>
         </>
       )}
-      {/* "36 MIN ON FOOT" pill — kept */}
-      {f >= tDone && f < 478 && (
-        <At x={cL} y={1040} style={{ opacity: 1 - prog(f, 472, 478) }}>
-          <Pop at={tDone}>
-            <Chip bg={RED} color="#fff" size={40}>36 min on foot</Chip>
-          </Pop>
-        </At>
-      )}
       {f >= 490 && f < 594 && <RideCard x={cR} y={1000} at={voT(7.55)} none={voT(9.5)} out={588} w={Math.min(600, wR - 60)} />}
 
-      {f >= lose && f < tTime && (
-        <At x={540} y={1240} style={{ opacity: 1 - prog(f, tTime - 6, tTime) }}>
-          <Pop at={lose} from={2.4} rot={-14}>
-            <div style={{ transform: "rotate(-8deg)", border: `12px solid ${RED}`, borderRadius: 26, padding: "8px 40px", background: "rgba(0,0,0,0.25)" }}>
-              <Headline size={190} color={RED} stroke={8}>You lose.</Headline>
-            </div>
-          </Pop>
-        </At>
-      )}
-      {f >= tTime + 4 && <RedX at={tTime + 4} size={330} style={{ position: "absolute", left: cL - 165, top: 760 - 165 }} />}
-      {f >= tMoney + 4 && <RedX at={tMoney + 4} size={330} style={{ position: "absolute", left: cR - 165, top: 760 - 165 }} />}
       <Flash at={END_FREEZE} dur={8} />
     </AbsoluteFill>
   );
@@ -482,8 +476,8 @@ const Captions: React.FC = () => {
 const MUSIC_START = 5.49; // "Deep Urban": first kick of the drop at 15.49 s lands on the split
 const voSpans = VO.map(([a, b, t]) => [s(t), s(t) + s(b - a)] as const);
 const musicVol = (f: number) => {
-  const inVo = voSpans.some(([a, b]) => f >= a - 5 && f <= b + 3);
-  const base = f < SPLIT ? (inVo ? 0.4 : 0.75) : inVo ? 0.2 : 0.45;
+  const inVo = voSpans.some(([a, b]) => f >= a - 8 && f <= b + 6);
+  const base = f < SPLIT ? (inVo ? 0.15 : 0.7) : inVo ? 0.085 : 0.38;
   const fadeIn = interpolate(f, [0, 10], [0, 1], clamp);
   const fadeOut = interpolate(f, [925, TRAILER_FRAMES - 1], [1, 0], clamp);
   return base * fadeIn * fadeOut;
@@ -491,10 +485,10 @@ const musicVol = (f: number) => {
 
 const Sound: React.FC = () => (
   <>
-    <Audio src={staticFile("music/deep_urban.mp3")} startFrom={s(MUSIC_START)} volume={musicVol} />
+    <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={s(MUSIC_START)} volume={musicVol} />
     {VO.map(([a, b, t], i) => (
       <Sequence key={i} from={s(t)} durationInFrames={s(b - a) + 2} layout="none">
-        <Audio src={staticFile("media/vo_main.wav")} startFrom={s(a)} endAt={s(b)} volume={1} />
+        <Audio src={staticFile("media/vo_main.wav")} startFrom={s(a)} endAt={s(b)} volume={1.15} />
       </Sequence>
     ))}
     {/* Act 1 */}
@@ -509,31 +503,31 @@ const Sound: React.FC = () => (
     <Sfx at={DOORS_CLOSE} src="car_door" vol={0.6} />
     <Sfx at={DOORS_OPEN} src="vacuum" vol={0.6} />
     <Sfx at={U_KM} src="bass_hit" vol={0.9} />
-    <Sfx at={U_KM} src="zoom_impact" vol={0.45} />
+    <Sfx at={U_KM} src="zoom_impact" vol={0.3} />
     <Sfx at={SPLIT - 32} src="riser" vol={0.5} />
     {/* Act 2 */}
     <Sfx at={SPLIT - 2} src="trailer_whoosh_impact" vol={0.5} dur={90} />
-    <Sfx at={voT(3.14)} src="hard_pop" vol={0.35} />
-    <Sfx at={voT(3.52)} src="sweep" vol={0.45} />
+    <Sfx at={voT(3.14)} src="hard_pop" vol={0.25} />
+    <Sfx at={voT(3.52)} src="sweep" vol={0.3} />
     <Sfx at={351} src="whoosh_fast" vol={0.5} />
-    <Sfx at={voT(5.1)} src="heartbeat" vol={0.6} />
-    <Sfx at={voT(5.59)} src="tick_fast" vol={0.55} dur={32} />
+    <Sfx at={voT(5.1)} src="heartbeat" vol={0.35} />
+    <Sfx at={voT(5.59)} src="tick_fast" vol={0.28} dur={32} />
     <Sfx at={voT(5.59) + 32} src="bass_hit" vol={0.85} />
     <Sfx at={480} src="whoosh_fast" vol={0.5} />
-    <Sfx at={voT(7.55)} src="phone_typing" vol={0.4} dur={45} />
-    <Sfx at={voT(9.5)} src="glitch_break" vol={0.6} />
-    <Sfx at={voT(10.8) - 2} src="ticktock" vol={0.45} dur={38} />
+    <Sfx at={voT(7.55)} src="phone_typing" vol={0.2} dur={45} />
+    <Sfx at={voT(9.5)} src="glitch_break" vol={0.4} />
+    <Sfx at={voT(10.8) - 2} src="ticktock" vol={0.25} dur={38} />
     {[0, 5, 10, 15, 20].map((k) => (
-      <Sfx key={k} at={voT(12.38) + k} src="atm_key" vol={0.32} dur={8} />
+      <Sfx key={k} at={voT(12.38) + k} src="atm_key" vol={0.2} dur={8} />
     ))}
     <Sfx at={voT(12.38) + 26} src="coins" vol={0.65} />
     <Sfx at={762} src="whoosh_cine" vol={0.45} />
-    <Sfx at={voT(15.94)} src="buzzer" vol={0.4} dur={40} />
+    <Sfx at={voT(15.94)} src="deep_impact" vol={0.55} />
     <Sfx at={voT(15.94)} src="zoom_impact" vol={0.7} />
     <Sfx at={voT(16.67) - 2} src="bass_hit" vol={0.8} />
-    <Sfx at={voT(16.67) + 4} src="tick_single" vol={0.55} />
+    
     <Sfx at={voT(17.44) - 2} src="bass_hit" vol={0.8} />
-    <Sfx at={voT(17.44) + 4} src="money_drop" vol={0.65} />
+    <Sfx at={voT(17.44) + 4} src="coins" vol={0.35} />
     <Sfx at={END_FREEZE} src="shutter" vol={0.65} />
     <Sfx at={END_FREEZE} src="deep_impact" vol={0.55} />
   </>
