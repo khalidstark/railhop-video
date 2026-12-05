@@ -55,6 +55,12 @@ export const usePop = (at: number, damping = 11, stiffness = 180) => {
 };
 
 /** One sound effect at a frame. */
+/** Optional global ducking: returns a gain (0..1) for an absolute frame — used to keep SFX under the voice. */
+let sfxDuck: (absFrame: number) => number = () => 1;
+export const setSfxDuck = (fn: (absFrame: number) => number) => {
+  sfxDuck = fn;
+};
+
 export const Sfx: React.FC<{ at: number; src: string; vol?: number; dur?: number; from?: number }> = ({
   at,
   src,
@@ -63,7 +69,7 @@ export const Sfx: React.FC<{ at: number; src: string; vol?: number; dur?: number
   from = 0,
 }) => (
   <Sequence from={at} durationInFrames={dur ?? 600} layout="none">
-    <Audio src={staticFile(`sfx/${src}.mp3`)} volume={vol} startFrom={from} />
+    <Audio src={staticFile(`sfx/${src}.mp3`)} volume={(lf) => vol * sfxDuck(at + lf)} startFrom={from} />
   </Sequence>
 );
 

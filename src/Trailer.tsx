@@ -8,10 +8,11 @@ import {
   OffthreadVideo,
   Sequence,
   interpolate,
+  getInputProps,
   staticFile,
   useCurrentFrame,
 } from "remotion";
-import { BODY, Finish, Headline, INK, Neon, RED, RedX, Sfx, YELLOW, clamp, prog, s, useFonts, usePop } from "./kit";
+import { BODY, setSfxDuck, Finish, Headline, INK, Neon, RED, RedX, Sfx, YELLOW, clamp, prog, s, useFonts, usePop } from "./kit";
 
 /* ───────────────────────── timing (frames @30fps) ───────────────────────── */
 const TILT = 73; // tilt up to the Al-Lotus sign
@@ -475,6 +476,7 @@ const Captions: React.FC = () => {
 /* ───────────────────────── sound ───────────────────────── */
 const MUSIC_START = 5.49; // "Deep Urban": first kick of the drop at 15.49 s lands on the split
 const voSpans = VO.map(([a, b, t]) => [s(t), s(t) + s(b - a)] as const);
+setSfxDuck((f) => (voSpans.some(([a, b]) => f >= a - 2 && f <= b + 2) ? 0.3 : 1));
 const musicVol = (f: number) => {
   const inVo = voSpans.some(([a, b]) => f >= a - 8 && f <= b + 6);
   const base = f < SPLIT ? (inVo ? 0.15 : 0.7) : inVo ? 0.085 : 0.38;
@@ -488,7 +490,7 @@ const Sound: React.FC = () => (
     <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={s(MUSIC_START)} volume={musicVol} />
     {VO.map(([a, b, t], i) => (
       <Sequence key={i} from={s(t)} durationInFrames={s(b - a) + 2} layout="none">
-        <Audio src={staticFile("media/vo_main.wav")} startFrom={s(a)} endAt={s(b)} volume={1.15} />
+        <Audio src={staticFile("media/vo_main.wav")} startFrom={s(a)} endAt={s(b)} volume={getInputProps().muteVo ? 0 : 1.15} />
       </Sequence>
     ))}
     {/* Act 1 */}
@@ -512,7 +514,7 @@ const Sound: React.FC = () => (
     <Sfx at={351} src="whoosh_fast" vol={0.5} />
     <Sfx at={voT(5.1)} src="heartbeat" vol={0.35} />
     <Sfx at={voT(5.59)} src="tick_fast" vol={0.28} dur={32} />
-    <Sfx at={voT(5.59) + 32} src="bass_hit" vol={0.85} />
+    <Sfx at={voT(5.59) + 32} src="bass_hit" vol={0.4} />
     <Sfx at={480} src="whoosh_fast" vol={0.5} />
     <Sfx at={voT(7.55)} src="phone_typing" vol={0.2} dur={45} />
     <Sfx at={voT(9.5)} src="glitch_break" vol={0.4} />
@@ -524,9 +526,9 @@ const Sound: React.FC = () => (
     <Sfx at={762} src="whoosh_cine" vol={0.45} />
     <Sfx at={voT(15.94)} src="deep_impact" vol={0.55} />
     <Sfx at={voT(15.94)} src="zoom_impact" vol={0.7} />
-    <Sfx at={voT(16.67) - 2} src="bass_hit" vol={0.8} />
+    <Sfx at={voT(16.67) - 2} src="bass_hit" vol={0.4} />
     
-    <Sfx at={voT(17.44) - 2} src="bass_hit" vol={0.8} />
+    <Sfx at={voT(17.44) - 2} src="bass_hit" vol={0.4} />
     <Sfx at={voT(17.44) + 4} src="coins" vol={0.35} />
     <Sfx at={END_FREEZE} src="shutter" vol={0.65} />
     <Sfx at={END_FREEZE} src="deep_impact" vol={0.55} />
