@@ -25,9 +25,9 @@ const LIST = [
   ["vo13a", "film/vo13.mp4", 0, 346, "talk"], // pause after "…from a full spot to an empty spot."
   ["insMCF", "film/ins_mcf.mp4", 0, "probe", "insert"],
   ["vo13b", "film/vo13.mp4", 346, 683 - 346, "talk"],
-  ["b14a", "film/b14a.mp4", 0, 461, "talk"],
+  ["b14a", "film/b14a.mp4", 0, 497, "talk"], // b14 v2: 36-frame pause after "…based on real data." for the slower QR scan
   ["vo16", "film/vo16.mp4", 0, 470, "talk"],
-  ["b14b", "film/b14b.mp4", 461, 664 - 461, "talk"], // b14.mp4 is 664 frames
+  ["b14b", "film/b14b.mp4", 497, 700 - 497, "talk"], // b14.mp4 is 700 frames
   ["vo18", "film/vo18.mp4", 0, 561, "closing"],
   ["team", "film/team.mp4", 0, "probe", "talk"],
 ];

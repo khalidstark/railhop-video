@@ -1,7 +1,7 @@
 {
  "intro": {
   "src": "film/intro.mp4",
-  "dur": 336
+  "dur": 526
  },
  "segments": [
   {
@@ -41,14 +41,14 @@
    "src": "film/ins_pmedian.mp4",
    "startFrom": 0,
    "from": 3234,
-   "dur": 225,
+   "dur": 285,
    "kind": "insert"
   },
   {
    "id": "b07b",
    "src": "film/b07.mp4",
    "startFrom": 642,
-   "from": 3459,
+   "from": 3519,
    "dur": 514,
    "kind": "talk"
   },
@@ -56,7 +56,7 @@
    "id": "b08",
    "src": "film/b08.mp4",
    "startFrom": 0,
-   "from": 3973,
+   "from": 4033,
    "dur": 863,
    "kind": "talk"
   },
@@ -64,7 +64,7 @@
    "id": "b10",
    "src": "film/b10.mp4",
    "startFrom": 0,
-   "from": 4836,
+   "from": 4896,
    "dur": 884,
    "kind": "talk"
   },
@@ -72,7 +72,7 @@
    "id": "vo12",
    "src": "film/vo12.mp4",
    "startFrom": 0,
-   "from": 5720,
+   "from": 5780,
    "dur": 401,
    "kind": "talk"
   },
@@ -80,7 +80,7 @@
    "id": "vo13a",
    "src": "film/vo13.mp4",
    "startFrom": 0,
-   "from": 6121,
+   "from": 6181,
    "dur": 346,
    "kind": "talk"
   },
@@ -88,7 +88,7 @@
    "id": "insMCF",
    "src": "film/ins_mcf.mp4",
    "startFrom": 0,
-   "from": 6467,
+   "from": 6527,
    "dur": 234,
    "kind": "insert"
   },
@@ -96,7 +96,7 @@
    "id": "vo13b",
    "src": "film/vo13.mp4",
    "startFrom": 346,
-   "from": 6701,
+   "from": 6761,
    "dur": 337,
    "kind": "talk"
   },
@@ -104,23 +104,23 @@
    "id": "b14a",
    "src": "film/b14a.mp4",
    "startFrom": 0,
-   "from": 7038,
-   "dur": 461,
+   "from": 7098,
+   "dur": 497,
    "kind": "talk"
   },
   {
    "id": "vo16",
    "src": "film/vo16.mp4",
    "startFrom": 0,
-   "from": 7499,
+   "from": 7595,
    "dur": 470,
    "kind": "talk"
   },
   {
    "id": "b14b",
    "src": "film/b14b.mp4",
-   "startFrom": 461,
-   "from": 7969,
+   "startFrom": 497,
+   "from": 8065,
    "dur": 203,
    "kind": "talk"
   },
@@ -128,7 +128,7 @@
    "id": "vo18",
    "src": "film/vo18.mp4",
    "startFrom": 0,
-   "from": 8172,
+   "from": 8268,
    "dur": 561,
    "kind": "closing"
   },
@@ -136,10 +136,10 @@
    "id": "team",
    "src": "film/team.mp4",
    "startFrom": 0,
-   "from": 8733,
+   "from": 8829,
    "dur": 325,
    "kind": "talk"
   }
  ],
- "total": 9058
+ "total": 9154
 }

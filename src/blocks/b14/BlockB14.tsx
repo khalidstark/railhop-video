@@ -8,7 +8,12 @@ import { ModelWall, PilotWall } from "./Wall14";
    14_ONCAM_honest-part (11.7 s) at 0, 15_ONCAM_this-is-the-app (3.67 s) at 351, 17_ONCAM_test-first (5.6 s) at 461. */
 const C2 = 351;
 const C3 = 461;
-export const B14_FRAMES = C3 + 168 + 35; // +35 silent frames hold the pilot strips
+/* A silent narrator pause inserted at the clip 14 → 15 boundary (after "…based on real data.", before "So this is the app"),
+   so the camera can scan the three QR cards slowly. Everything from cut 15 on is written in the ORIGINAL frame numbers
+   below and played inside <Sequence from={PAUSE}>: on the block timeline it all lands PAUSE frames later
+   (old frame 461 = new frame 497). */
+export const PAUSE = 36;
+export const B14_FRAMES = C3 + 168 + 35 + PAUSE; // +35 silent frames hold the pilot strips
 const t1 = (sec: number) => Math.round(sec * 30);
 const t2 = (sec: number) => C2 + Math.round(sec * 30);
 const t3 = (sec: number) => C3 + Math.round(sec * 30);
@@ -49,7 +54,7 @@ setSfxDuck((f) => (inVoice(f) ? 0.3 : 1), "BlockB14");
 /* windows */
 const A_END = 128; // clip 14 on camera (its own jump cut is at 4.27 s)
 const C15_CUT = 8; // c15.mp4 opens with 8 frames of a stray take: the wall holds over them ("So" is heard as a J-cut)
-const WALL1_END = C2 + C15_CUT; // model wall
+const WALL1_END = C2 + C15_CUT + PAUSE; // model wall (block timeline), holds through the pause
 const B_END = C3; // clip 15: hologram, then into the app
 const C_END = 516; // "So we test first." (clip 17 jump cut at 1.83 s)
 const WALL3_END = B14_FRAMES; // pilot on the corridor + business case strips, to the end
@@ -178,7 +183,7 @@ const Hologram: React.FC = () => {
 };
 
 /* ───────────────────────── captions ───────────────────────── */
-const Captions: React.FC = () => {
+const Captions: React.FC<{ words: typeof WORDS }> = ({ words: WORDS }) => {
   const f = useCurrentFrame();
   let cur = -1;
   for (let i = 0; i < WORDS.length; i++) if (f >= WORDS[i].at) cur = i;
@@ -200,18 +205,16 @@ const Captions: React.FC = () => {
 };
 
 /* ───────────────────────── sound ───────────────────────── */
-const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, muteVo }) => (
+/* voice spans are in original frames: map the block timeline back for the music preview */
+const inVoiceBlock = (f: number, pre: number, post: number) => (f < C2 ? inVoice(f, pre, post) : f < C2 + PAUSE ? false : inVoice(f - PAUSE, pre, post));
+
+/** Cut 14 sound, block timeline (+ the music preview over the whole block). */
+const SoundA: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, muteVo }) => (
   <>
     <Audio src={staticFile("blocks/b14/c14_voice.wav")} volume={muteVo ? 0 : 1} />
-    <Sequence from={C2} layout="none">
-      <Audio src={staticFile("blocks/b14/c15_voice.wav")} volume={muteVo ? 0 : 1} />
-    </Sequence>
-    <Sequence from={C3} layout="none">
-      <Audio src={staticFile("blocks/b14/c17_voice.wav")} volume={muteVo ? 0 : 1} />
-    </Sequence>
     {withMusic && (
       <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={30 * 70}
-        volume={(f) => (inVoice(f, 12, 10) ? 0.085 : 0.38) * interpolate(f, [0, 10, B14_FRAMES - 15, B14_FRAMES - 1], [0, 1, 1, 0], clamp)} />
+        volume={(f) => (inVoiceBlock(f, 12, 10) ? 0.085 : 0.38) * interpolate(f, [0, 10, B14_FRAMES - 15, B14_FRAMES - 1], [0, 1, 1, 0], clamp)} />
     )}
     {/* clip 14: the model */}
     <Sfx at={t1(0.34)} src="hard_pop" vol={0.3} />
@@ -224,6 +227,18 @@ const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, m
     <Sfx at={274} src="shutter" vol={0.35} />
     <Sfx at={280} src="shutter" vol={0.3} />
     <Sfx at={286} src="shutter" vol={0.3} />
+  </>
+);
+
+/** Cut 15 onward, original frame numbers (played inside <Sequence from={PAUSE}>). */
+const SoundB: React.FC<{ muteVo: boolean }> = ({ muteVo }) => (
+  <>
+    <Sequence from={C2} layout="none">
+      <Audio src={staticFile("blocks/b14/c15_voice.wav")} volume={muteVo ? 0 : 1} />
+    </Sequence>
+    <Sequence from={C3} layout="none">
+      <Audio src={staticFile("blocks/b14/c17_voice.wav")} volume={muteVo ? 0 : 1} />
+    </Sequence>
     {/* clip 15: the app */}
     <Sfx at={C2 + 10} src="msg_pop" vol={0.45} />
     <Sfx at={C2 + 11} src="electric_hum" vol={0.3} dur={70} />
@@ -242,17 +257,16 @@ const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, m
 );
 
 /* ───────────────────────── composition ───────────────────────── */
-export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ withMusic = false, muteVo = false }) => {
-  useFonts();
+const W_A = mk(W1, W1_END, t1);
+const W_B = [...mk(W2, W2_END, t2), ...mk(W3, W3_END, t3)];
+
+/** Cut 14 + the model wall, block timeline (the wall holds through the pause). */
+const PartA: React.FC = () => {
   const f = useCurrentFrame();
-  const l2 = f - C2;
-  const pan = panAt(l2);
   const zA = (fr: number) => 1.03 + 0.05 * prog(fr, 0, A_END, (x) => x) + 0.03 * Math.max(0, 1 - Math.abs(fr - t1(2.0) - 2) / 6);
-  const zB = (fr: number) => 1.0 + 0.04 * prog(fr, C2, C2 + 80, (x) => x);
-  const zC = (fr: number) => 1.04 + 0.04 * prog(fr, C3, C_END, (x) => x) + 0.03 * Math.max(0, 1 - Math.abs(fr - t3(0.8) - 2) / 6);
   const swapNum = t1(1.96);
   return (
-    <AbsoluteFill style={{ background: "#000" }}>
+    <AbsoluteFill>
       {/* "Our model says that we earn about 32,000 pounds a month," */}
       <OnCam clip="c14" from={0} to={A_END} offset={0} zoom={zA}
         behind={
@@ -274,7 +288,21 @@ export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
           </>
         } />
       {f >= A_END && f < WALL1_END && <ModelWall />}
+      <Flash at={A_END} dur={5} peak={0.45} />
+      <Captions words={W_A} />
+    </AbsoluteFill>
+  );
+};
 
+/** Cut 15 onward, ORIGINAL frame numbers (rendered inside <Sequence from={PAUSE}>). */
+const PartB: React.FC = () => {
+  const f = useCurrentFrame();
+  const l2 = f - C2;
+  const pan = panAt(l2);
+  const zB = (fr: number) => 1.0 + 0.04 * prog(fr, C2, C2 + 80, (x) => x);
+  const zC = (fr: number) => 1.04 + 0.04 * prog(fr, C3, C_END, (x) => x) + 0.03 * Math.max(0, 1 - Math.abs(fr - t3(0.8) - 2) / 6);
+  return (
+    <AbsoluteFill>
       {/* "So this is the app, same students and the same station." */}
       <OnCam clip="c15" from={C2 + C15_CUT} to={B_END} offset={C2} zoom={zB}
         behind={f >= t2(0.84) && l2 < 100 && (
@@ -300,7 +328,7 @@ export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
             )}
           </>
         } />
-      {f >= C_END && f < WALL3_END && <PilotWall />}
+      {f >= C_END && f < WALL3_END - PAUSE && <PilotWall />}
 
       {/* "real rides." over the wall, under the strips */}
       {f >= RR && (
@@ -314,13 +342,25 @@ export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
         </AbsoluteFill>
       )}
 
-      <Flash at={A_END} dur={5} peak={0.45} />
       <Flash at={C2 + C15_CUT} dur={5} peak={0.4} />
       <Flash at={C3} dur={6} color={TEAL} peak={0.35} />
       <Flash at={C_END} dur={4} peak={0.35} />
-      <Captions />
+      <Captions words={W_B} />
+    </AbsoluteFill>
+  );
+};
+
+export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ withMusic = false, muteVo = false }) => {
+  useFonts();
+  return (
+    <AbsoluteFill style={{ background: "#000" }}>
+      <PartA />
+      <Sequence from={PAUSE}>
+        <PartB />
+        <SoundB muteVo={muteVo} />
+      </Sequence>
       <Finish />
-      <Sound withMusic={withMusic} muteVo={muteVo} />
+      <SoundA withMusic={withMusic} muteVo={muteVo} />
     </AbsoluteFill>
   );
 };

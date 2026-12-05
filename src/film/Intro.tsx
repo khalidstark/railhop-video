@@ -12,7 +12,21 @@ import RES from "../../public/film/intro/resources.json";
  * Music: a calm stretch of deep_urban_vocalgap.mp3, low, fading to silence before the trailer's own music starts.
  */
 type Res = { id: string; k: string; t: string; s: string; u: string };
-const LIST = RES as Res[];
+// only references with a working public link are on the wall
+const ALL = (RES as Res[]).filter((r) => r.u);
+/** The three key references, featured big and one at a time before the fast scan. */
+type Feat = { u: string; head: string; title: string; cite: string; link: string };
+const FEATS: Feat[] = [
+  { u: "https://doi.org/10.1287/opre.12.3.450", head: "p-median", title: "Hakimi 1964",
+    cite: "S. L. Hakimi · Optimum Locations of Switching Centers and the Absolute Centers and Medians of a Graph · Operations Research 12(3):450-459", link: "doi.org/10.1287/opre.12.3.450" },
+  { u: "https://doi.org/10.4153/CJM-1957-024-0", head: "Min-cost flow", title: "Ford & Fulkerson 1957",
+    cite: "L. R. Ford Jr. & D. R. Fulkerson · A Simple Algorithm for Finding Maximal Network Flows and an Application to the Hitchcock Problem · Canadian Journal of Mathematics 9:210-218", link: "doi.org/10.4153/CJM-1957-024-0" },
+  { u: "https://data.transportforcairo.com/catalogue/#/dataset/178", head: "22,220 trips", title: "Transport for Cairo OD survey",
+    cite: "Origin-destination intercept survey · 22,220 interviews, Feb 2021 - Nov 2024 · Transport for Cairo · CC BY-NC 4.0", link: "data.transportforcairo.com/catalogue/#/dataset/178" },
+];
+const FEAT_RES = FEATS.map((ft) => ALL.find((r) => r.u === ft.u) as Res);
+// the rest go into the columns of 8
+const LIST = ALL.filter((r) => !FEATS.some((ft) => ft.u === r.u));
 
 const M = (p: string) => staticFile(`film/intro/${p}`);
 const TEAL = "#16B8A6";
@@ -21,15 +35,20 @@ const TEAL = "#16B8A6";
 const ST_END = 112; // station scene
 const WALL_A = 94; // the paper wall slides up over the station
 const WALL_B = 114;
-const ROW = [118, 126, 136, 144, 154]; // statement strips
-const STICK = 162; // the real QR sticker
-const PAN_A = 202; // camera glance across the cards
-const PAN_B = 326;
-export const INTRO_FRAMES = 336;
+const ROW = [118, 134, 152, 168, 186]; // statement strips (slower; full statement holds ~1 s)
+const STICK = 198; // the real QR sticker
+const FEAT_A = 236; // three key references, one at a time: 14-frame move + 40-frame slow drift each
+const FEAT_MOVE = 14;
+const FEAT_HOLD = 40;
+const featAt = (k: number) => FEAT_A + k * (FEAT_MOVE + FEAT_HOLD);
+const PAN_A = featAt(3); // camera glance across the rest of the cards
+const PAN_B = PAN_A + 118;
+export const INTRO_FRAMES = PAN_B + 10;
 const MUSIC_FROM = 76; // s into the track: the quiet breakdown
 
 // resource wall geometry (wall coordinates)
-const COL0 = 1180;
+const FEAT_X = [1620, 2700, 3780]; // centres of the featured cards (wall x)
+const COL0 = 4400;
 const PITCH_X = 480;
 const CARD_W = 440;
 const CARD_H = 212;
@@ -157,16 +176,65 @@ const Strip: React.FC<{ text: string; at: number; size: number; bg: string; fg: 
   );
 };
 
+/** A key reference, big: header strip, citation and a large QR. */
+const FeatureCard: React.FC<{ ft: Feat; r: Res; k: number; x: number }> = ({ ft, r, k, x }) => {
+  const kd = KIND[r.k] ?? KIND.DATA;
+  const W = 860;
+  const QR = 440;
+  const at = featAt(k) + FEAT_MOVE - 4;
+  return (
+    <>
+      <div style={{ position: "absolute", left: x - W / 2, top: 470, width: W, transform: `rotate(${k === 1 ? 1.2 : -1.2}deg)`,
+        filter: "drop-shadow(0 26px 30px rgba(0,0,0,0.42)) drop-shadow(0 4px 5px rgba(0,0,0,0.28))" }}>
+        <div style={{ position: "relative", background: "#f5efe2", clipPath: torn(200 + k, 30, 1.0), padding: "70px 56px 48px", overflow: "hidden" }}>
+          <Img src={M("paper_old.png")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.45, mixBlendMode: "multiply" }} />
+          <div style={{ position: "relative" }}>
+            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+              <div style={{ background: kd.bg, color: kd.fg, fontFamily: BODY, fontWeight: 900, fontSize: 24, letterSpacing: 3, padding: "6px 14px 5px", textTransform: "uppercase" }}>{kd.label}</div>
+              <div style={{ fontFamily: BODY, fontWeight: 900, fontSize: 24, letterSpacing: 3, color: "#6b5d48", textTransform: "uppercase" }}>Key reference {k + 1} / 3</div>
+            </div>
+            <div style={{ fontFamily: HEAD, fontSize: ft.title.length > 22 ? 76 : 92, lineHeight: 1, color: INK, textTransform: "uppercase", marginTop: 22 }}>{ft.title}</div>
+            <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 30, lineHeight: 1.32, color: "#3b3226", marginTop: 18 }}>{ft.cite}</div>
+            <div style={{ display: "flex", justifyContent: "center", marginTop: 34 }}>
+              <div style={{ background: "#fbf8f0", padding: 14, boxShadow: "0 2px 6px rgba(0,0,0,0.2)" }}>
+                <Img src={M(`qr/${r.id}.png`)} style={{ width: QR, height: QR, display: "block" }} />
+              </div>
+            </div>
+            <div style={{ fontFamily: BODY, fontWeight: 800, fontSize: 26, letterSpacing: 0.5, color: "#6b5d48", textAlign: "center", marginTop: 18 }}>{ft.link}</div>
+          </div>
+        </div>
+        <Tape w={170} rot={-5} style={{ left: 120, top: 10 }} />
+        <Tape w={170} rot={6} style={{ left: W - 120, top: 10 }} />
+      </div>
+      <Center x={x} y={400}><Strip text={ft.head} at={at} size={150} bg={YELLOW} fg={INK} rot={k === 1 ? -2 : 2} seed={300 + k} /></Center>
+    </>
+  );
+};
+
 const Center: React.FC<{ x: number; y: number; children: React.ReactNode }> = ({ x, y, children }) => (
   <div style={{ position: "absolute", left: x, top: y, transform: "translate(-50%,-50%)" }}>{children}</div>
 );
 
 /** Camera on the wall: [center x, zoom]. */
+const ease = Easing.inOut(Easing.cubic);
 const cam = (f: number): [number, number] => {
-  const drift = 40 * prog(f, WALL_B, PAN_A, (x) => x);
+  if (f < FEAT_A) return [540 + 40 * prog(f, WALL_B, FEAT_A, (x) => x), 1];
+  if (f < PAN_A) {
+    const k = Math.min(2, Math.floor((f - FEAT_A) / (FEAT_MOVE + FEAT_HOLD)));
+    const a = featAt(k);
+    const prevX = k === 0 ? 580 : FEAT_X[k - 1] + 40;
+    const prevZ = k === 0 ? 1 : 1.05;
+    if (f < a + FEAT_MOVE) {
+      const t = prog(f, a, a + FEAT_MOVE, ease);
+      return [prevX + (FEAT_X[k] - 40 - prevX) * t, prevZ + (1 - prevZ) * t];
+    }
+    const t = prog(f, a + FEAT_MOVE, a + FEAT_MOVE + FEAT_HOLD, (x) => x);
+    return [FEAT_X[k] - 40 + 80 * t, 1 + 0.05 * t];
+  }
+  const x0 = FEAT_X[2] + 40;
   const t = prog(f, PAN_A, PAN_B, Easing.bezier(0.42, 0, 0.5, 1));
-  const cx = 540 + drift + (CX_END - 540 - drift) * t;
-  const z = 1 - (1 - Z_END) * prog(f, PAN_A, PAN_A + 30, Easing.inOut(Easing.cubic)) - 0.05 * Math.sin(Math.PI * t);
+  const cx = x0 + (CX_END - x0) * t;
+  const z = 1.05 - (1.05 - Z_END) * prog(f, PAN_A, PAN_A + 30, ease) - 0.05 * Math.sin(Math.PI * t);
   return [cx, z];
 };
 const layer = (cx: number, z: number, k: number) => `translate(540px,960px) scale(${z}) translate(${-(540 + (cx - 540) * k)}px,-960px)`;
@@ -184,10 +252,10 @@ const Wall: React.FC = () => {
       <AbsoluteFill style={{ transform: `rotateY(${tilt}deg)`, transformStyle: "preserve-3d" }}>
         {/* back: the board texture and old sheets, slower (parallax) */}
         <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transformOrigin: "0 0", transform: layer(cx, z, 0.82) }}>
-          <div style={{ position: "absolute", left: -1400, top: -900, width: 6800, height: 3800, background: "#d6c8ae" }} />
-          <div style={{ position: "absolute", left: -1400, top: -900, width: 6800, height: 3800, backgroundImage: `url(${M("crumple_gray.png")})`, backgroundSize: "1400px 933px", backgroundPosition: "1400px 900px", mixBlendMode: "soft-light", opacity: 1 }} />
-          <div style={{ position: "absolute", left: -1400, top: -900, width: 6800, height: 3800, backgroundImage: `url(${M("crumple_gray.png")})`, backgroundSize: "2300px 1533px", backgroundPosition: "400px 300px", mixBlendMode: "multiply", opacity: 0.18 }} />
-          {[[120, 300, -8], [880, 1650, 6], [1700, 900, -5], [2500, 1500, 7], [3200, 400, -6], [3900, 1300, 5], [4300, 300, -7]].map(([x, y, r], i) => (
+          <div style={{ position: "absolute", left: -1400, top: -900, width: 10400, height: 3800, background: "#d6c8ae" }} />
+          <div style={{ position: "absolute", left: -1400, top: -900, width: 10400, height: 3800, backgroundImage: `url(${M("crumple_gray.png")})`, backgroundSize: "1400px 933px", backgroundPosition: "1400px 900px", mixBlendMode: "soft-light", opacity: 1 }} />
+          <div style={{ position: "absolute", left: -1400, top: -900, width: 10400, height: 3800, backgroundImage: `url(${M("crumple_gray.png")})`, backgroundSize: "2300px 1533px", backgroundPosition: "400px 300px", mixBlendMode: "multiply", opacity: 0.18 }} />
+          {[[120, 300, -8], [880, 1650, 6], [1700, 300, -5], [2500, 1650, 7], [3200, 250, -6], [3900, 1700, 5], [4700, 300, -7], [5600, 1500, 6], [6500, 400, -5], [7300, 1600, 7]].map(([x, y, r], i) => (
             <Img key={i} src={M(i % 2 ? "paper_kraft.png" : "paper_old.png")} style={{ position: "absolute", left: x - 400, top: y - 260, width: 800, transform: `rotate(${r}deg)`, opacity: 0.4, filter: "drop-shadow(0 10px 12px rgba(0,0,0,.2))" }} />
           ))}
         </div>
@@ -198,8 +266,8 @@ const Wall: React.FC = () => {
           <Center x={540} y={760}>
             <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
               <Strip text="Data" at={ROW[1]} size={84} bg={YELLOW} fg={INK} rot={2} seed={21} />
-              <Strip text="Algorithm" at={ROW[1] + 3} size={84} bg={YELLOW} fg={INK} rot={-2} seed={22} />
-              <Strip text="Paper" at={ROW[1] + 6} size={84} bg={YELLOW} fg={INK} rot={3} seed={23} />
+              <Strip text="Algorithm" at={ROW[1] + 5} size={84} bg={YELLOW} fg={INK} rot={-2} seed={22} />
+              <Strip text="Paper" at={ROW[1] + 10} size={84} bg={YELLOW} fg={INK} rot={3} seed={23} />
             </div>
           </Center>
           <Center x={360} y={935}><Strip text="has a" at={ROW[2]} size={104} bg={INK} fg="#fff" rot={2} seed={31} /></Center>
@@ -215,6 +283,8 @@ const Wall: React.FC = () => {
               <Tape w={110} rot={-12} style={{ left: 94, top: 4 }} />
             </div>
           )}
+
+          {FEATS.map((ft, k) => <FeatureCard key={ft.u} ft={ft} r={FEAT_RES[k]} k={k} x={FEAT_X[k]} />)}
 
           {LIST.map((r, i) => {
             const c = Math.floor(i / PER_COL);
@@ -235,7 +305,7 @@ const Wall: React.FC = () => {
 
         {/* foreground: out-of-focus scraps, faster (parallax) */}
         <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transformOrigin: "0 0", transform: layer(cx, z, 1.3), filter: "blur(5px)", opacity: 0.9 }}>
-          {[[1150, -40, 14], [1900, 1960, -10], [2850, -60, 8], [3700, 1950, -12], [4500, -30, 10]].map(([x, y, r], i) => (
+          {[[1150, -40, 14], [2150, 1990, -10], [3250, -70, 8], [4300, 1990, -12], [5100, -30, 10], [5900, 1960, -8], [6800, -50, 12], [7600, 1980, -10]].map(([x, y, r], i) => (
             <div key={i} style={{ position: "absolute", left: x - 230, top: y - 110, width: 460, height: 220, transform: `rotate(${r}deg)`, filter: "drop-shadow(0 20px 20px rgba(0,0,0,0.35))" }}>
               <div style={{ position: "absolute", inset: 0, background: i % 2 ? "#b9a27a" : "#e9dfc9", clipPath: torn(80 + i, 18, 6) }} />
             </div>
@@ -284,12 +354,19 @@ export const Intro: React.FC = () => {
       <Sfx at={WALL_B - 2} src="bass_hit" vol={0.35} />
       <Sfx at={ROW[0]} src="hard_pop" vol={0.3} />
       <Sfx at={ROW[1]} src="tick_single" vol={0.35} />
-      <Sfx at={ROW[1] + 3} src="tick_single" vol={0.3} />
-      <Sfx at={ROW[1] + 6} src="tick_single" vol={0.3} />
+      <Sfx at={ROW[1] + 5} src="tick_single" vol={0.3} />
+      <Sfx at={ROW[1] + 10} src="tick_single" vol={0.3} />
       <Sfx at={ROW[2]} src="hard_pop" vol={0.28} />
       <Sfx at={ROW[3] - 1} src="zoom_impact" vol={0.45} />
       <Sfx at={ROW[4]} src="hard_pop" vol={0.28} />
       <Sfx at={STICK} src="shutter" vol={0.4} />
+      {FEATS.map((ft, k) => (
+        <React.Fragment key={ft.u}>
+          <Sfx at={featAt(k) - 2} src="whoosh_fast" vol={0.4} />
+          <Sfx at={featAt(k) + FEAT_MOVE - 2} src="shutter" vol={0.35} />
+          <Sfx at={featAt(k) + FEAT_MOVE + 2} src="hard_pop" vol={0.25} />
+        </React.Fragment>
+      ))}
       <Sfx at={PAN_A - 4} src="whoosh_cine" vol={0.5} />
       <Sfx at={PAN_A + 6} src="swipe_zoom" vol={0.3} />
       <Sfx at={PAN_A + 18} src="tick_fast" vol={0.18} dur={PAN_B - PAN_A - 30} />

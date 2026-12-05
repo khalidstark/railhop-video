@@ -196,16 +196,16 @@ const Drop: React.FC<{ at: number; x: number; y: number; rot: number; children: 
   );
 };
 
-const SCROLL_A = 288, SCROLL_B = 355;
+const SCROLL_A = 284, SCROLL_B = 389; // 3.5 s scan; BlockB14 inserts a 36-frame pause after 'real data.' so the wall holds to 395
 const CARD_X = [220, 680, 1140];
 const CARD_Z = 1.9;
 export const MODEL_KEYS: Key[] = [
   [128, 470, 430, 1.08], [150, 480, 420, 1.12], [196, 560, 400, 1.18], [222, 590, 400, 1.2],
-  [244, 500, 1280, 1.12], [268, 540, 1280, 1.17],
+  [244, 500, 1280, 1.12], [266, 540, 1280, 1.17],
   [SCROLL_A, CARD_X[0], 2050, CARD_Z], // dives onto the leftmost QR card
 ];
 
-/* the three QR cards: the camera scrolls left → right along them (SCROLL_A → SCROLL_B, ~2.2 s),
+/* the three QR cards: the camera scrolls left → right along them (SCROLL_A → SCROLL_B, 3.5 s),
    slowing at each card so every QR sits still enough to read, then holds on the last one. */
 const modelCam = (f: number): Key => {
   if (f <= SCROLL_A) return camAt(MODEL_KEYS, f);

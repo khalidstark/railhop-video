@@ -9,7 +9,7 @@ import { Fx, Key, Mark, P, QRCard, Slam, Still, Tag, Tape, World, camAt, clamp, 
  * The full text is paywalled and the publisher's first-page preview is behind bot protection, so the print on the wall is
  * the publisher's own abstract page (INFORMS article page, verbatim text, archived copy at web.archive.org 2 Mar 2026).
  */
-export const PMEDIAN_FRAMES = 225;
+export const PMEDIAN_FRAMES = 285;
 
 const STILL = "b07_f642.png";
 
@@ -70,30 +70,30 @@ const STILL_KEYS: Key[] = [
   [84, 298, 1046, 7.5],
 ];
 const STILL_OUT_KEYS: Key[] = [
-  [200, 520, 900, 1.8],
-  [215, 540, 960, 1],
+  [260, 520, 900, 1.8],
+  [275, 540, 960, 1],
 ];
 const WALL_KEYS: Key[] = [
   [72, 0, -40, 0.55],
   [96, 0, -20, 1.06],
   [140, 0, 0, 1.12],
-  [170, 0, 90, 1.16],
-  [196, 0, 110, 1.16],
-  [214, 0, 40, 0.4],
+  [176, 0, 90, 1.16],
+  [256, 0, 120, 1.17],
+  [274, 0, 40, 0.4],
 ];
 
 export const InsPMedian: React.FC = () => {
   useFonts();
   const f = useCurrentFrame();
-  const k1 = prog(f, 104, 111, (x) => x);
-  const k2 = prog(f, 114, 138, (x) => x);
-  const k3 = prog(f, 146, 172, (x) => x);
+  const k1 = prog(f, 104, 112, (x) => x);
+  const k2 = prog(f, 118, 144, (x) => x);
+  const k3 = prog(f, 154, 182, (x) => x);
 
   const stillOp = interpolate(f, [72, 84], [1, 0], clamp);
   const stillBlur = interpolate(f, [68, 84], [0, 12], clamp);
-  const wallOp = interpolate(f, [72, 82, 202, 214], [0, 1, 1, 0], clamp);
+  const wallOp = interpolate(f, [72, 82, 262, 274], [0, 1, 1, 0], clamp);
   const wallBlur = Math.min(10, zoomSpeed(WALL_KEYS, f) * 90);
-  const outOp = interpolate(f, [200, 213], [0, 1], clamp);
+  const outOp = interpolate(f, [260, 273], [0, 1], clamp);
   const [, , , zs] = camAt(STILL_OUT_KEYS, f);
 
   return (
@@ -103,12 +103,12 @@ export const InsPMedian: React.FC = () => {
         <QRCard qr="qr_hakimi.png" title="Hakimi, 1964" x={-20} y={610} rot={2.2} seed={21} w={560}
           lines={["Operations Research 12(3), 450–459", "doi.org/10.1287/opre.12.3.450"]} />
         <div style={{ position: "absolute", left: -430, top: 600 }}>
-          <Tag x={0} y={0} at={139} rot={-2.5} size={30}>weight = demand</Tag>
-          <Tag x={10} y={92} at={173} rot={1.5} size={30}>spot = street node</Tag>
+          <Tag x={0} y={0} at={146} rot={-2.5} size={30}>weight = demand</Tag>
+          <Tag x={10} y={92} at={184} rot={1.5} size={30}>spot = street node</Tag>
         </div>
       </World>
       <Still src={STILL} keys={STILL_KEYS} opacity={stillOp} blur={stillBlur} />
-      {f >= 200 && <Still src={STILL} keys={STILL_OUT_KEYS} opacity={outOp} blur={Math.max(0, (zs - 1) * 8)} />}
+      {f >= 260 && <Still src={STILL} keys={STILL_OUT_KEYS} opacity={outOp} blur={Math.max(0, (zs - 1) * 8)} />}
 
       <AbsoluteFill style={{ top: 70, height: 260, alignItems: "center" }}>
         <Slam text="Hakimi, 1964" at={84} out={122} size={190} step={1} />
@@ -123,14 +123,14 @@ export const InsPMedian: React.FC = () => {
       <Fx at={79} src="paper_flick" own vol={0.55} />
       <Fx at={85} src="zoom_impact" vol={0.3} />
       <Fx at={104} src="marker_swipe" own vol={0.35} />
-      <Fx at={114} src="sweep" vol={0.16} />
-      <Fx at={116} src="marker_swipe" own vol={0.4} />
-      <Fx at={128} src="marker_swipe" own vol={0.32} />
-      <Fx at={139} src="paper_flick" own vol={0.3} />
-      <Fx at={146} src="marker_swipe" own vol={0.4} />
-      <Fx at={158} src="marker_swipe" own vol={0.35} />
-      <Fx at={173} src="paper_flick" own vol={0.3} />
-      <Fx at={196} src="whoosh_fast" vol={0.42} />
+      <Fx at={118} src="sweep" vol={0.16} />
+      <Fx at={120} src="marker_swipe" own vol={0.4} />
+      <Fx at={132} src="marker_swipe" own vol={0.32} />
+      <Fx at={146} src="paper_flick" own vol={0.3} />
+      <Fx at={154} src="marker_swipe" own vol={0.4} />
+      <Fx at={168} src="marker_swipe" own vol={0.35} />
+      <Fx at={184} src="paper_flick" own vol={0.3} />
+      <Fx at={256} src="whoosh_fast" vol={0.42} />
     </AbsoluteFill>
   );
 };
