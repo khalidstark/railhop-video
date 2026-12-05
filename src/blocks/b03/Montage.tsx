@@ -117,7 +117,10 @@ export const Montage: React.FC = () => {
   const gray = 0;
   const keyLayer = (person: boolean) => (
     <AbsoluteFill style={{ transform: `scale(${keyZoom + freezeZoom})`, transformOrigin: "50% 45%", filter: `${GRADE} grayscale(${gray * 0.85})` }}>
-      <OffthreadVideo src={M(person ? "k_0d25_person.webm" : "k_0d25.mp4")} startFrom={0} muted transparent={person} style={{ width: 1080, height: 1920 }} />
+      {/* the clip starts when the key line starts (not at montage frame 0), so it plays live instead of holding its last frame */}
+      <Sequence from={KEY_AT} layout="none">
+        <OffthreadVideo src={M(person ? "k_0d25_person.webm" : "k_0d25.mp4")} startFrom={0} muted transparent={person} style={{ width: 1080, height: 1920 }} />
+      </Sequence>
     </AbsoluteFill>
   );
   const keyScene = (
