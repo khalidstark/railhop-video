@@ -29,10 +29,10 @@ export const SHOTS: Shot[] = [
   { id: "b6746", from: 166, dur: 36, look: "pop" }, // foot on pedal → ignition
   { id: "b6747", from: 202, dur: 58, look: "pop" }, // tyre rolls off
   { id: "b6751", from: 260, dur: 47, start: 0.1, look: "warm" }, // rides toward camera
-  { id: "b6753", from: 307, dur: 47, start: 0.1, look: "warm" }, // rides past
-  { id: "b6754", from: 354, dur: 84, look: "warm" }, // rides away through the gate
+  { id: "b6753", from: 307, dur: 40, start: 0.35, look: "warm" }, // rides past
+  { id: "b6754", from: 347, dur: 84, look: "warm" }, // rides away through the gate
 ];
-export const BIKE_FRAMES = 438;
+export const BIKE_FRAMES = 431;
 
 const IGNITE = 172; // foot lands on the pedal
 const ROLL = 202;
@@ -203,7 +203,7 @@ export const BikeRide: React.FC = () => {
       <Leak src="leak_amber.mp4" from={ROLL + 50} dur={20} start={4.2} peak={1} />
       <Flash at={ROLL + 56} dur={10} color="#ffe6a0" peak={0.7} />
       <Leak src="leak_amber.mp4" from={300} dur={70} start={2} peak={0.55} />
-      <Leak src="leak_amber.mp4" from={390} dur={48} start={8} peak={0.4} />
+      <Leak src="leak_amber.mp4" from={383} dur={48} start={8} peak={0.4} />
       <AbsoluteFill style={{ opacity: f >= 260 ? 1 : 0, background: "linear-gradient(0deg, rgba(255,140,0,0.12), rgba(255,200,80,0.05))", mixBlendMode: "soft-light" }} />
 
       {/* vignette */}
@@ -226,10 +226,10 @@ export const BikeRide: React.FC = () => {
           <Sfx at={ROLL + 6} src="wind_swoosh" vol={0.4} />
           <Sfx at={ROLL + 52} src="shockwave" vol={0.45} dur={40} />
           <Sfx at={ROLL + 54} src="whoosh_cine" vol={0.5} />
-          <Sfx at={260} src="bike_pedal" vol={0.4} dur={178} />
+          <Sfx at={260} src="bike_pedal" vol={0.4} dur={171} />
           <Sfx at={290} src="bike_passing" vol={0.75} />
           <Sfx at={318} src="bike_passing" vol={0.6} />
-          <Sfx at={354} src="wind_breeze" vol={0.25} dur={84} />
+          <Sfx at={347} src="wind_breeze" vol={0.25} dur={84} />
         </>
       )}
     </AbsoluteFill>
