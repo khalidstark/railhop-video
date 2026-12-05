@@ -338,6 +338,20 @@ export const PilotWall: React.FC = () => {
       </div>
       <Pin style={{ left: 2380, top: 742 }} />
       <Pin color="#1f1f24" style={{ left: 2500, top: 922 }} />
+
+      {/* the business plan (BP) folder, as a QR card taped beside the map; lands once the camera has settled */}
+      {(() => {
+        const k = prog(f, 584, 594, Easing.out(Easing.back(1.6)));
+        if (k <= 0) return null;
+        return (
+          <div style={{ position: "absolute", left: 2899 - 150, top: 20, width: 300, padding: "16px 16px 10px", background: "#fbf8f1", transform: `rotate(2deg) scale(${0.7 + 0.3 * k})`,
+            opacity: Math.min(1, k * 2), boxShadow: "0 26px 40px rgba(0,0,0,0.4), 0 4px 8px rgba(0,0,0,0.3)", textAlign: "center" }}>
+            <Img src={staticFile("blocks/b14/qr_bp.png")} style={{ width: 268, height: 268, display: "block" }} />
+            <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 64, lineHeight: 1.1, color: INK, letterSpacing: 4, marginTop: 4 }}>BP</div>
+            <Tape w={130} rot={-8} style={{ left: 85, top: -18 }} />
+          </div>
+        );
+      })()}
     </Board>
   );
 };

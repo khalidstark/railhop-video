@@ -329,7 +329,7 @@ const CloudPuff: React.FC<{ x: number; y: number; size: number; scale: number; r
 
 const ToonSmoke: React.FC = () => {
   const f = useCurrentFrame();
-  if (f < ROLL || f > ROLL + 80) return null;
+  if (f < ROLL || f >= 303) return null; // puffs end on the cut to the rider (no cloud "from nowhere" on the next shot)
   const out: React.ReactNode[] = [];
   for (let b = ROLL + 2; b < ROLL + 46; b += 3) {
     const age = f - b;

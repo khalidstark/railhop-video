@@ -20,7 +20,7 @@ const at = (key: "prices" | "app" | "close", word: string, nth = 0) => {
 
 export const PRICES_FRAMES = f30(12.69) + 18;
 export const APP_FRAMES = f30(15.21) + 12;
-export const CLOSE_FRAMES = f30(16.68) + 75;
+export const CLOSE_FRAMES = f30(16.68) + 60; // logo card held 0.5 s less (user) so the team arrives sooner
 
 /* ---------- shared bits ---------- */
 const At: React.FC<{ x: number; y: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ x, y, children, style }) => (

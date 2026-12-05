@@ -48,7 +48,8 @@ setSfxDuck((f) => (inVoice(f) ? 0.3 : 1), "BlockB14");
 
 /* windows */
 const A_END = 128; // clip 14 on camera (its own jump cut is at 4.27 s)
-const WALL1_END = C2; // model wall
+const C15_CUT = 8; // c15.mp4 opens with 8 frames of a stray take: the wall holds over them ("So" is heard as a J-cut)
+const WALL1_END = C2 + C15_CUT; // model wall
 const B_END = C3; // clip 15: hologram, then into the app
 const C_END = 516; // "So we test first." (clip 17 jump cut at 1.83 s)
 const WALL3_END = B14_FRAMES; // pilot on the corridor + business case strips, to the end
@@ -275,7 +276,7 @@ export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
       {f >= A_END && f < WALL1_END && <ModelWall />}
 
       {/* "So this is the app, same students and the same station." */}
-      <OnCam clip="c15" from={C2} to={B_END} offset={C2} zoom={zB}
+      <OnCam clip="c15" from={C2 + C15_CUT} to={B_END} offset={C2} zoom={zB}
         behind={f >= t2(0.84) && l2 < 100 && (
           <At x={375 + pan} y={600} style={{ transform: "translate(-50%,-50%) rotateY(16deg)", opacity: 1 - prog(l2, 90, 100) }}>
             <Slam text="The app" at={t2(0.84)} size={215} color="#fff" step={1} />
@@ -314,7 +315,7 @@ export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
       )}
 
       <Flash at={A_END} dur={5} peak={0.45} />
-      <Flash at={C2} dur={5} peak={0.4} />
+      <Flash at={C2 + C15_CUT} dur={5} peak={0.4} />
       <Flash at={C3} dur={6} color={TEAL} peak={0.35} />
       <Flash at={C_END} dur={4} peak={0.35} />
       <Captions />

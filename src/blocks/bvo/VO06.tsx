@@ -20,7 +20,7 @@ const inVoice = (f: number, pre = 2, post = 2) => SPANS.some(([a, b]) => f >= a 
 setSfxDuck((f) => (inVoice(f, 4, 6) ? 0.16 : 1), "BlockVO06");
 
 const A_END = 48; // on her: "So we built RAILHOP"
-const B_END = 88; // painted tyre: "shared bikes around each"
+const B_END = 88; // GIS map, the whole monorail line: "shared bikes around each"
 const C_END = 118; // GIS map: the monorail line, diving into the station: "monorail station."
 // D: GIS map, hub -> zones -> spots
 
@@ -128,12 +128,14 @@ export const BlockVO06: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
           </>
         } />
 
-      {/* painted tyre from the bike ride B-roll */}
+      {/* the whole East Nile monorail line on the real GIS map (no tyre shot here: straight from her to the map) */}
       {f >= A_END && f < B_END && (
         <Sequence from={A_END} durationInFrames={B_END - A_END} layout="none">
-          <AbsoluteFill style={{ transform: `scale(${1.04 + 0.04 * prog(f, A_END, B_END, (x) => x)})` }}>
-            <OffthreadVideo src={media("bike_ride.mp4")} startFrom={209} muted style={{ width: 1080, height: 1920 }} />
+          <AbsoluteFill style={{ transform: `scale(${1.0 + 0.1 * prog(f, A_END, B_END + 4, Easing.inOut(Easing.cubic))})`, transformOrigin: "50% 62%" }}>
+            <OffthreadVideo src={media("map_overview.mp4")} startFrom={6} muted style={{ width: 1080, height: 1920, filter: "contrast(1.06) saturate(1.05)" }} />
+            <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.5) 100%)" }} />
           </AbsoluteFill>
+          <MapCredit />
         </Sequence>
       )}
 
@@ -151,7 +153,7 @@ export const BlockVO06: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
       {f < 2 && <AbsoluteFill><Img src={media("c06_f2.jpg")} style={{ width: 1080, height: 1920 }} /></AbsoluteFill>}
       <MapScene />
 
-      <Flash at={A_END} dur={6} color={YELLOW} peak={0.35} />
+      <Flash at={A_END} dur={6} peak={0.35} />
       <Flash at={B_END} dur={5} peak={0.4} />
       <Captions words={WORDS} />
       <Finish />

@@ -1,12 +1,17 @@
 import React from "react";
-import { AbsoluteFill, Easing, Img, Loop, OffthreadVideo, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Easing, Img, Loop, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { Station } from "./Station";
 import { BODY, INK, Sfx, YELLOW, clamp, prog, useFonts } from "../kit";
 
 /**
  * Team outro: the four CS members in a split screen (silent talking clips + their sticker sprites),
  * then Ahmed (business) squeezes in from the middle and makes himself a space. Ends on the QR note.
  */
-export const TEAM_FRAMES = 420;
+// station scene (0–STATION_END), scroll down (G0 → G0+30), then the team grid + end card on its own timeline
+const G0 = 90;
+const STATION_END = 120;
+const GRID_FRAMES = 325;
+export const TEAM_FRAMES = G0 + GRID_FRAMES;
 // end-card links (real QR images in public/team/). Add the live site here once known: { label, text, qr }
 const LINKS: { label: string; text: string; qr: string }[] = [
   { label: "The code", text: "github.com/khalidstark/railhop", qr: "team/qr_repo.png" },
@@ -22,8 +27,8 @@ const CS: Member[] = [
 ];
 const AHMED: Member = { id: "ahmed", name: "Ahmed", role: "Business", sprite: "Ahmed", spriteFrames: 73, spriteH: 400 };
 
-const AHMED_IN = 72; // he starts squeezing in
-const NOTE_IN = 215; // the QR note card
+const AHMED_IN = 64; // he starts squeezing in (grid timeline)
+const NOTE_IN = 175; // the QR note card (grid timeline)
 
 type Rect = { x: number; y: number; w: number; h: number; r: number };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -47,7 +52,6 @@ const PUSHED: Rect[] = [
   { x: 646, y: TOP + 830, w: 420, h: 600, r: -3 },
 ];
 const CENTER: Rect = { x: 270, y: TOP + 250, w: 540, h: 860, r: -1.5 };
-const SLIDE_FROM: [number, number][] = [[-700, 0], [0, -1200], [0, 1200], [700, 0]];
 
 const Panel: React.FC<{ m: Member; R: Rect; dx?: number; dy?: number; border?: string; z?: number; squeezeX?: number }> = ({ m, R, dx = 0, dy = 0, border = "#fff", z = 1, squeezeX = 1 }) => (
   <div style={{ position: "absolute", left: R.x + dx, top: R.y + dy, width: R.w, height: R.h, zIndex: z, transform: `rotate(${R.r}deg) scaleX(${squeezeX})`,
@@ -102,17 +106,18 @@ const QrGlyph: React.FC<{ s: number }> = ({ s }) => {
   );
 };
 
-export const TeamOutro: React.FC = () => {
-  useFonts();
+const TeamGrid: React.FC = () => {
   const f = useCurrentFrame();
   const push = prog(f, AHMED_IN, AHMED_IN + 16, Easing.out(Easing.back(1.4)));
   const squeeze = prog(f, AHMED_IN + 4, AHMED_IN + 22, Easing.out(Easing.back(1.8)));
   const noteIn = prog(f, NOTE_IN, NOTE_IN + 16, Easing.inOut(Easing.cubic));
-  const title = prog(f, 4, 18, Easing.out(Easing.cubic));
-  const fadeEnd = interpolate(f, [TEAM_FRAMES - 16, TEAM_FRAMES - 1], [0, 1], clamp);
+  const title = 1; // the grid arrives with the camera scroll
+  const fadeEnd = interpolate(f, [GRID_FRAMES - 16, GRID_FRAMES - 1], [0, 1], clamp);
 
   return (
     <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 40%, #1b2430 0%, #0a0d12 70%)" }}>
+      {/* the station floor runs into the dark of the grid */}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 120, background: "linear-gradient(180deg, #0a0d12, rgba(10,13,18,0))" }} />
       {/* title */}
       <div style={{ position: "absolute", top: 120, width: "100%", textAlign: "center", opacity: title * (1 - noteIn), transform: `translateY(${(1 - title) * -30}px)` }}>
         <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 112, color: "#fff", letterSpacing: 6, lineHeight: 1 }}>THE TEAM</div>
@@ -121,10 +126,8 @@ export const TeamOutro: React.FC = () => {
       {noteIn < 1 && (
       <AbsoluteFill style={{ opacity: 1 - noteIn, transform: `scale(${1 - 0.08 * noteIn})` }}>
         {CS.map((m, i) => {
-          const inP = prog(f, 4 + i * 5, 22 + i * 5, Easing.out(Easing.cubic));
           const R = lr(GRID[i], PUSHED[i], push);
-          const [sx, sy] = SLIDE_FROM[i];
-          return <Panel key={m.id} m={m} R={R} dx={sx * (1 - inP)} dy={sy * (1 - inP)} />;
+          return <Panel key={m.id} m={m} R={R} />;
         })}
         {/* Ahmed forces the middle open: a thin sliver that pries the grid apart, then pops to full size */}
         {f >= AHMED_IN && <Panel m={AHMED} R={CENTER} border={YELLOW} z={10} squeezeX={0.04 + 0.96 * squeeze} />}
@@ -132,7 +135,7 @@ export const TeamOutro: React.FC = () => {
         {/* sprites + names: each sticker stands inside its own panel, in the corner facing the middle */}
         {CS.map((m, i) => {
           const R = lr(GRID[i], PUSHED[i], push);
-          const pop = prog(f, 22 + i * 6, 32 + i * 6, Easing.out(Easing.back(2)));
+          const pop = prog(f, 30 + i * 6, 40 + i * 6, Easing.out(Easing.back(2)));
           const right = i % 2 === 1;
           const sh = R.h * lerp(0.42, 0.34, push);
           // stickers start in the corner facing the middle, then step to the outer corner when Ahmed pushes in
@@ -185,8 +188,7 @@ export const TeamOutro: React.FC = () => {
       )}
       <AbsoluteFill style={{ background: "#000", opacity: fadeEnd }} />
 
-      {CS.map((m, i) => <Sfx key={m.id} at={4 + i * 5} src="whoosh_fast" vol={0.25} />)}
-      {CS.map((m, i) => <Sfx key={m.id + "p"} at={22 + i * 6} src="bubble_pop" vol={0.25} />)}
+      {CS.map((m, i) => <Sfx key={m.id + "p"} at={30 + i * 6} src="bubble_pop" vol={0.25} />)}
       <Sfx at={AHMED_IN} src="vacuum" vol={0.45} />
       <Sfx at={AHMED_IN + 14} src="bass_hit" vol={0.55} />
       <Sfx at={AHMED_IN + 18} src="hard_pop" vol={0.35} />
@@ -196,3 +198,33 @@ export const TeamOutro: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+/** The team outro: our characters in the monorail station, the camera scrolls down into the team grid, then the QR end card. */
+export const TeamOutro: React.FC = () => {
+  useFonts();
+  const f = useCurrentFrame();
+  const sc = prog(f, G0, G0 + 30, Easing.inOut(Easing.cubic));
+  const vel = Math.abs(prog(f, G0, G0 + 30, Easing.inOut(Easing.cubic)) - prog(f - 1, G0, G0 + 30, Easing.inOut(Easing.cubic))) * 1920;
+  const blur = Math.min(10, vel / 14);
+  const fadeIn = interpolate(f, [0, 8], [1, 0], clamp);
+  return (
+    <AbsoluteFill style={{ background: "#0a0d12" }}>
+      {f < STATION_END && (
+        <AbsoluteFill style={{ transform: `translateY(${-1920 * sc}px)`, filter: blur > 0.3 ? `blur(${blur}px)` : undefined }}>
+          <Station />
+        </AbsoluteFill>
+      )}
+      <Sequence from={G0}>
+        <AbsoluteFill style={{ transform: `translateY(${1920 * (1 - sc)}px)`, filter: blur > 0.3 ? `blur(${blur}px)` : undefined }}>
+          <TeamGrid />
+        </AbsoluteFill>
+      </Sequence>
+      <AbsoluteFill style={{ background: "#000", opacity: fadeIn, pointerEvents: "none" }} />
+      <Sfx at={G0 - 4} src="whoosh_cine" vol={0.45} />
+      <Sfx at={G0 + 28} src="bass_hit" vol={0.35} />
+    </AbsoluteFill>
+  );
+};
+
+export { Sprite as TeamSprite, CS as TEAM_CS, AHMED as TEAM_AHMED };
+export type { Member as TeamMember };

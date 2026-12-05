@@ -260,7 +260,7 @@ export const BlockVO13: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
       {f >= C2_END && f < E_END && (
         <Sequence from={C2_END} durationInFrames={E_END - C2_END} layout="none">
           <AbsoluteFill style={{ filter: "saturate(1.08) contrast(1.04)" }}>
-            <OffthreadVideo src={media("bike_ride.mp4")} startFrom={300} playbackRate={0.86} muted style={{ width: 1080, height: 1920 }} />
+            <OffthreadVideo src={media("bike_ride.mp4")} startFrom={268} playbackRate={0.86} muted style={{ width: 1080, height: 1920 }} />
           </AbsoluteFill>
         </Sequence>
       )}

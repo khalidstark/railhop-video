@@ -13,7 +13,7 @@ const t2 = (sec: number) => C2 + Math.round(sec * 30);
 
 // word starts (mlx-whisper large-v3-turbo on the source mp4s), seconds inside each clip
 const W1: [number, string][] = [
-  [0.0, "And"], [0.44, "there"], [0.82, "are"], [0.94, "rules."], [1.6, "A"], [2.16, "rider"], [2.36, "can"], [2.6, "only"], [2.88, "ride"],
+  [0.0, "And"], [0.44, "there"], [0.82, "are"], [0.94, "rules."], [2.06, "A"], [2.16, "rider"], [2.36, "can"], [2.6, "only"], [2.88, "ride"],
   [3.26, "within"], [3.72, "his"], [4.06, "permitted"], [4.46, "area."], [5.06, "The"], [5.62, "neighbourhood"], [5.9, "itself"], [6.38, "and"],
   [6.74, "the"], [6.84, "way"], [6.98, "between"], [7.22, "the"], [7.4, "monorail"], [7.84, "and"], [8.08, "the"], [8.24, "neighbourhood."],
   [8.74, "Back"], [9.08, "and"], [9.44, "forth,"], [9.96, "not"], [10.14, "anywhere"], [10.74, "else."],
@@ -46,7 +46,7 @@ const inVoice = (f: number, pre = 2, post = 2) => SPANS.some(([a, b]) => f >= a 
 setSfxDuck((f) => (inVoice(f) ? 0.3 : 1));
 
 /* windows */
-const A_END = 46; // "And there are rules." on her
+const A_END = 62; // "And there are rules." on her — held until she starts "A rider…" so RULES lands fully
 const W1_END_F = C2; // wall: map
 const B_END = 489; // clip 2 on camera until the cut to the map
 const W2_END_F = 708; // map alert, then the app
