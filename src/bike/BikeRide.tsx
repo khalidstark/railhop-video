@@ -271,10 +271,124 @@ const HoloPanel: React.FC = () => {
   );
 };
 
+
+/* ---------- golden light ring around the tyre (director's reference: thin gold circle, two bright sweeping arcs) ---------- */
+const GoldRing: React.FC<{ cx: number; cy: number; r: number; draw: number; spin: number; power: number }> = ({ cx, cy, r, draw, spin, power }) => {
+  const C = 2 * Math.PI * r;
+  const arc = C * 0.22;
+  const rot = (spin * 0.35) % 360; // the bright arcs sweep round as the wheel turns
+  return (
+    <svg width={1080} height={1920} style={{ position: "absolute", inset: 0, mixBlendMode: "screen", opacity: power }}>
+      <defs>
+        <filter id="goldGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation={14} result="a" />
+          <feGaussianBlur stdDeviation={42} in="SourceGraphic" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="a" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      {/* the faint full circle */}
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#E39A12" strokeWidth={9} opacity={0.95}
+        strokeDasharray={C} strokeDashoffset={C * (1 - draw)} transform={`rotate(-90 ${cx} ${cy})`} filter="url(#goldGlow)" />
+      {/* two bright arcs, opposite each other */}
+      {[0, 180].map((o) => (
+        <g key={o} transform={`rotate(${rot + o - 140} ${cx} ${cy})`} filter="url(#goldGlow)" opacity={draw}>
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="#FFB21A" strokeWidth={30} strokeLinecap="round" strokeDasharray={`${arc} ${C}`} />
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="#FFF8DC" strokeWidth={11} strokeLinecap="round" strokeDasharray={`${arc * 0.7} ${C}`} strokeDashoffset={-arc * 0.15} />
+          <circle cx={cx} cy={cy} r={r + 14} fill="none" stroke="#FFD25A" strokeWidth={6} strokeLinecap="round" strokeDasharray={`${arc * 0.55} ${C}`} strokeDashoffset={-arc * 0.2} opacity={0.8} />
+        </g>
+      ))}
+    </svg>
+  );
+};
+
+/* ---------- cartoon smoke (SVG, ink-outlined puffs that match the team's sticker sprites) ---------- */
+const INK = "#1d1a1f";
+const CloudPuff: React.FC<{ x: number; y: number; size: number; scale: number; rot: number; seed: number }> = ({ x, y, size, scale, rot, seed }) => {
+  // 5 overlapping circles; drawn twice: thick ink outline underneath, cream fill on top => one outlined cloud
+  const R = (k: number) => ((seed * 9301 + k * 49297) % 233280) / 233280;
+  const blobs = [0, 1, 2, 3, 4].map((k) => {
+    const a = (k / 5) * Math.PI * 2 + R(k) * 0.8;
+    const d = k === 0 ? 0 : 0.32 + 0.12 * R(k + 7);
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.75, r: k === 0 ? 0.42 : 0.26 + 0.12 * R(k + 3) };
+  });
+  return (
+    <svg width={size} height={size} viewBox="-1 -1 2 2" style={{ position: "absolute", left: x - size / 2, top: y - size / 2, overflow: "visible",
+      transform: `scale(${scale}) rotate(${rot}deg)` }}>
+      {blobs.map((b, i) => <circle key={`o${i}`} cx={b.x} cy={b.y} r={b.r + 0.07} fill={INK} />)}
+      {blobs.map((b, i) => <circle key={`f${i}`} cx={b.x} cy={b.y} r={b.r} fill="#F6F1E7" />)}
+      {/* cartoon shading + shine */}
+      {blobs.slice(1, 3).map((b, i) => <circle key={`s${i}`} cx={b.x + 0.05} cy={b.y + 0.08} r={b.r * 0.62} fill="#D9D2C5" />)}
+      <circle cx={blobs[0].x - 0.14} cy={blobs[0].y - 0.16} r={0.1} fill="#ffffff" />
+    </svg>
+  );
+};
+
+const ToonSmoke: React.FC = () => {
+  const f = useCurrentFrame();
+  if (f < ROLL || f > ROLL + 80) return null;
+  const out: React.ReactNode[] = [];
+  for (let b = ROLL + 2; b < ROLL + 46; b += 3) {
+    const age = f - b;
+    const LIFE = 26;
+    if (age < 0 || age > LIFE) continue;
+    const w = wheel47(b - ROLL);
+    const j = ((b * 53) % 17) - 8;
+    const sx = w.cx + w.rOut * 0.2 + j * 9;
+    const sy = w.cy + w.rOut * 0.96;
+    // pop in with overshoot, drift back and up, then pop out (cartoon timing, no fade)
+    const pop = age < 5 ? Easing.out(Easing.back(3))(age / 5) : age > LIFE - 5 ? Math.max(0, (LIFE - age) / 5) : 1;
+    const grow = 1 + age * 0.04;
+    const size = 260 + ((b * 31) % 160);
+    out.push(
+      <CloudPuff key={b} x={sx + age * (9 + (b % 3) * 3)} y={sy - age * (5 + (b % 4))} size={size} scale={pop * grow} rot={(b * 37) % 40 - 20 + age * 2} seed={b} />,
+    );
+  }
+  // ink speed lines behind the tyre while it pulls away
+  const w = wheel47(Math.min(f - ROLL, 40));
+  const lines = f < ROLL + 50 ? [0, 1, 2].map((k) => {
+    const y = w.cy + w.rOut * (0.55 + k * 0.17);
+    const x0 = w.cx + w.rOut * (0.85 + k * 0.05);
+    const len = 120 + k * 50;
+    const o = interpolate(f, [ROLL + 4 + k * 2, ROLL + 8 + k * 2, ROLL + 44, ROLL + 50], [0, 1, 1, 0], clamp);
+    return <line key={k} x1={x0} y1={y} x2={x0 + len} y2={y} stroke={INK} strokeWidth={9} strokeLinecap="round" opacity={o} />;
+  }) : null;
+  return (
+    <AbsoluteFill>
+      <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>{lines}</svg>
+      {out}
+    </AbsoluteFill>
+  );
+};
+
+/** Cartoon sparkles (4-point stars, ink-outlined) that pop where the foot lands. */
+const Sparkles: React.FC<{ at: number; x: number; y: number }> = ({ at, x, y }) => {
+  const f = useCurrentFrame();
+  const age = f - at;
+  if (age < 0 || age > 16) return null;
+  const star = (cx: number, cy: number, s: number, d: number) => {
+    const p = Math.max(0, Math.min(1, (age - d) / 4));
+    const q = age - d > 10 ? Math.max(0, 1 - (age - d - 10) / 5) : 1;
+    const k = s * Easing.out(Easing.back(3))(p) * q;
+    const pts = `${cx},${cy - k} ${cx + k * 0.28},${cy - k * 0.28} ${cx + k},${cy} ${cx + k * 0.28},${cy + k * 0.28} ${cx},${cy + k} ${cx - k * 0.28},${cy + k * 0.28} ${cx - k},${cy} ${cx - k * 0.28},${cy - k * 0.28}`;
+    return <polygon points={pts} fill={YELLOW} stroke={INK} strokeWidth={6} strokeLinejoin="round" />;
+  };
+  return (
+    <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
+      {star(x - 80, y - 110, 70, 0)}
+      {star(x + 70, y - 170, 50, 2)}
+      {star(x + 130, y - 40, 38, 4)}
+    </svg>
+  );
+};
+
 /* ---------- colour looks ---------- */
 const LOOK: Record<Shot["look"], string> = {
   cool: "saturate(0.9) contrast(1.05) hue-rotate(-6deg)",
-  pop: "saturate(0.3) contrast(1.15) brightness(0.8)", // world drains so the painted tyre owns the frame
+  pop: "saturate(0.3) contrast(1.15) brightness(0.7)", // world drains so the gold ring owns the frame
   warm: "saturate(1.15) sepia(0.12) contrast(1.06) brightness(1.03)",
 };
 
@@ -326,15 +440,13 @@ export const BikeRide: React.FC = () => {
       <Flash at={152} dur={8} color={TEAL} peak={0.45} />
 
       {/* painted tyre */}
-      <RealSmoke />
       {f >= IGNITE && f < ROLL + 56 && (
         <AbsoluteFill style={{ transform: f < ROLL ? `scale(${punch})` : undefined }}>
-          <PaintTyre cx={w.cx} cy={w.cy} rIn={w.rIn} rOut={w.rOut} t={f} sweep={sweep} alpha={alpha} spin={spin} />
+          <GoldRing cx={w.cx} cy={w.cy} r={w.rOut + 8} draw={sweep} spin={spin} power={alpha} />
         </AbsoluteFill>
       )}
-      {f >= IGNITE && f < ROLL && <TreadOnPaint shot={s46} cx={w.cx} cy={w.cy} rIn={w.rIn} rOut={w.rOut} alpha={0.55 * alpha * sweep} />}
-      {f >= ROLL && f < ROLL + 56 && <TreadOnPaint shot={s47} cx={w.cx} cy={w.cy} rIn={w.rIn} rOut={w.rOut} alpha={0.55 * alpha} />}
-      <Droplets />
+      <ToonSmoke />
+      <Sparkles at={IGNITE} x={560} y={1010} />
       <Flash at={IGNITE} dur={6} color={YELLOW} peak={0.35} />
 
       {/* warm ride section */}
