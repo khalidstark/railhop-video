@@ -87,13 +87,14 @@ export const Tag: React.FC<{ children: React.ReactNode; rot?: number; size?: num
 );
 
 /** Index card: QR + short title + source. */
-export const QRCard: React.FC<{ qr: string; title: string; source: string; w?: number; seed?: number; qrSize?: number }> = ({
+export const QRCard: React.FC<{ qr: string; title: string; source: string; w?: number; seed?: number; qrSize?: number; titleSize?: number }> = ({
   qr,
   title,
   source,
   w = 400,
   seed = 1,
   qrSize = 170,
+  titleSize = 38,
 }) => (
   <div style={{ position: "relative", width: w, filter: "drop-shadow(0 18px 22px rgba(0,0,0,0.4)) drop-shadow(0 3px 4px rgba(0,0,0,0.25))" }}>
     <div style={{ position: "relative", width: w, background: "#f4eee0", clipPath: torn(seed, 18, 1.0), padding: "28px 24px 24px", boxSizing: "border-box", overflow: "hidden" }}>
@@ -103,7 +104,7 @@ export const QRCard: React.FC<{ qr: string; title: string; source: string; w?: n
           <Img src={M(`qr_${qr}.png`)} style={{ width: qrSize, height: qrSize, display: "block" }} />
         </div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: HEAD, fontSize: 38, lineHeight: 1.0, color: INK, textTransform: "uppercase" }}>{title}</div>
+          <div style={{ fontFamily: HEAD, fontSize: titleSize, lineHeight: 1.0, color: INK, textTransform: "uppercase" }}>{title}</div>
           <div style={{ fontFamily: BODY, fontWeight: 800, fontSize: 17, letterSpacing: 1.3, marginTop: 10, color: "#6b5d48", textTransform: "uppercase", lineHeight: 1.3 }}>{source}</div>
         </div>
       </div>

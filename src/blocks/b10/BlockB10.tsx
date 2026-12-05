@@ -180,13 +180,8 @@ export const BlockB10: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
           </At>
         )} />
 
-      {/* "Owners earn, more people ride instead of drive." */}
-      <Broll src="ride.mp4" from={E_END} to={F_END} startSec={0} grade={warm} zoom={[1.0, 1.06]} />
-
-      {/* "And that's better for the environment too." */}
-      <Broll src="hero_v.mp4" from={F_END} to={C2} startSec={0} grade="saturate(1.05) contrast(1.05)" zoom={[1.0, 1.08]}>
-        <SmallLabel text="AI illustration" />
-      </Broll>
+      {/* "Owners earn, more people ride instead of drive. And that's better for the environment too." — real rider footage */}
+      <Broll src="ride.mp4" from={E_END} to={C2} startSec={0} grade={warm} zoom={[1.0, 1.08]} />
 
       {/* "Here is why this can work." */}
       <OnCam clip="c11" from={C2} to={H_END} offset={C2} zoom={zH}

@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, Sfx, YELLOW, clamp, prog, useFonts } from "../kit";
-import { trailerMusicVol } from "../Trailer";
+import { TRAILER_MUSIC_START, trailerMusicVol } from "../Trailer";
 import cfg from "../../public/film/segments.json";
 
 /**
@@ -15,11 +15,11 @@ type Seg = { id: string; src: string; startFrom: number; from: number; dur: numb
 const SEGS = (cfg as unknown as { segments: Seg[]; total: number }).segments;
 const OUTRO_CARD = SEGS_HAS_OUTRO() ? 75 : 0; // logo card after the last shot (the recorded ending carries its own)
 export const FILM_FRAMES = (cfg as unknown as { total: number }).total + OUTRO_CARD;
-const MUSIC_START = 5.49; // same offset as the trailer, so the drop still lands on its split
+const MUSIC_START = TRAILER_MUSIC_START; // same offset as the trailer, so the drop still lands on its split
 const TRAILER_END = SEGS[0]?.kind === "trailer" ? SEGS[0].dur : 0;
 const JOINS = SEGS.slice(1).map((s) => s.from);
 // joins that change world (on-camera ↔ collage/outro) get a light leak as well as the flash
-const LEAK_AT = new Set(SEGS.filter((s) => ["b03", "vo06", "vo12", "vo13", "vo16", "vo18"].includes(s.id) || s.kind === "outro").map((s) => s.from));
+const LEAK_AT = new Set(SEGS.filter((s) => ["b03", "vo06", "vo12", "vo13", "vo16", "vo18", "team"].includes(s.id) || s.kind === "outro").map((s) => s.from));
 
 // stray off-camera voice to silence inside a block: [block id, from s, to s]
 const MUTES: [string, number, number][] = [

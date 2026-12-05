@@ -18,12 +18,17 @@ import { BODY, setSfxDuck, Finish, Headline, INK, Neon, RED, RedX, Sfx, YELLOW, 
 const TILT = 73; // tilt up to the Al-Lotus sign
 const SIGN = 131; // sign lands
 const RIDE = 145; // monorail ride
-const DOORS_CLOSE = 181; // doors slide shut over the ride
-const DOORS_OPEN = 197; // doors slide open onto Central Business District
-const CBD = 193;
-const SPLIT = 300; // music drop + split screen
+// The ride is held D frames longer than the first cut (user: "make this one a little longer").
+// Everything after the ride is shifted by D: Act 1 uses the shifted constants below, Act 2 and the
+// captions run inside <Sequence from={D}> on the original (core) timeline, and the sound adds D by hand.
+export const D = 24;
+const DOORS_CLOSE = 181 + D; // doors slide shut over the ride
+const DOORS_OPEN = 197 + D; // doors slide open onto Central Business District
+const CBD = 193 + D;
+const SPLIT = 300; // music drop + split screen (core timeline)
+const SPLIT_A = SPLIT + D; // the same moment on the absolute timeline
 const END_FREEZE = 900;
-export const TRAILER_FRAMES = 960;
+export const TRAILER_FRAMES = 960 + D;
 
 // Voiceover phrases (cleaned vo_main.wav): [file start, file end, trailer start (s), key]
 const VO: [number, number, number, string][] = [
@@ -52,8 +57,8 @@ const voT = (fileT: number) => {
   const p = VO.find(([a, b]) => fileT >= a - 0.01 && fileT < b) ?? VO[VO.length - 1];
   return s(p[2] + (fileT - p[0]));
 };
-const U_KM = voT(1.7);
-const U_AWAY = voT(2.44);
+const U_KM = voT(1.7) + D; // absolute (Act 1)
+const U_AWAY = voT(2.44) + D;
 
 /* ───────────────────────── helpers ───────────────────────── */
 const Clip: React.FC<{ src: string; start: number; rate?: number; zoom?: (f: number) => number; filter?: string; transparent?: boolean; origin?: string }> = ({
@@ -169,7 +174,7 @@ const Doors: React.FC = () => {
 
 const Act1: React.FC = () => {
   const f = useCurrentFrame();
-  const kmIn = f >= U_KM - 5 && f < SPLIT;
+  const kmIn = f >= U_KM - 5 && f < SPLIT_A;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Sequence from={0} durationInFrames={TILT}>
@@ -179,9 +184,9 @@ const Act1: React.FC = () => {
         <Clip src="lotus.mp4" start={4.4} rate={1.5} origin="50% 0%" zoom={(lf) => 1.22 + 0.1 * prog(lf + TILT, SIGN, SIGN + 6, Easing.out(Easing.back(2)))} />
       </Sequence>
       <Sequence from={RIDE} durationInFrames={CBD + 14 - RIDE}>
-        <Clip src="train.mp4" start={1.5} rate={2.2} zoom={(lf) => 1.12 - lf * 0.0015} filter="brightness(0.75)" />
+        <Clip src="train.mp4" start={0.9} rate={1.75} zoom={(lf) => 1.12 - lf * 0.0012} filter="brightness(0.75)" />
       </Sequence>
-      <Sequence from={CBD} durationInFrames={SPLIT - CBD}>
+      <Sequence from={CBD} durationInFrames={SPLIT_A - CBD}>
         <Clip src="cbd.mp4" start={1.2} rate={1.5} zoom={(lf) => 1.0 + lf * 0.0006} />
       </Sequence>
       {/* big words BEHIND him */}
@@ -197,12 +202,12 @@ const Act1: React.FC = () => {
           )}
         </AbsoluteFill>
       )}
-      <Sequence from={CBD} durationInFrames={SPLIT - CBD}>
+      <Sequence from={CBD} durationInFrames={SPLIT_A - CBD}>
         <AbsoluteFill style={{ transform: `scale(${1.0 + (f - CBD) * 0.0006})` }}>
           <OffthreadVideo src={staticFile("media/cbd_person.webm")} startFrom={s(1.2)} playbackRate={1.5} muted transparent style={{ width: 1080, height: 1920 }} />
         </AbsoluteFill>
       </Sequence>
-      {f >= U_AWAY && f < SPLIT && (
+      {f >= U_AWAY && f < SPLIT_A && (
         <At x={540} y={1420}>
           <Slam text="away." at={U_AWAY} size={150} step={2} stroke={8} />
         </At>
@@ -222,7 +227,7 @@ const Act1: React.FC = () => {
       )}
       <Doors />
       <Flash at={SIGN} dur={5} />
-      <Flash at={SPLIT - 1} dur={7} />
+      <Flash at={SPLIT_A - 1} dur={7} />
     </AbsoluteFill>
   );
 };
@@ -475,17 +480,18 @@ const Captions: React.FC = () => {
 };
 
 /* ───────────────────────── sound ───────────────────────── */
-const MUSIC_START = 5.49; // "Deep Urban": first kick of the drop at 15.49 s lands on the split
-const voSpans = VO.map(([a, b, t]) => [s(t), s(t) + s(b - a)] as const);
+export const TRAILER_MUSIC_START = 5.49 - D / 30; // "Deep Urban": first kick of the drop at 15.49 s lands on the split
+const MUSIC_START = TRAILER_MUSIC_START;
+const voSpans = VO.map(([a, b, t]) => [s(t) + D, s(t) + D + s(b - a)] as const); // absolute
 setSfxDuck((f) => (voSpans.some(([a, b]) => f >= a - 2 && f <= b + 2) ? 0.3 : 1), "Trailer");
 export const trailerMusicVol = (f: number) => {
   return musicVol(f);
 };
 const musicVol = (f: number) => {
   const inVo = voSpans.some(([a, b]) => f >= a - 8 && f <= b + 6);
-  const base = f < SPLIT ? (inVo ? 0.15 : 0.7) : inVo ? 0.085 : 0.38;
+  const base = f < SPLIT_A ? (inVo ? 0.15 : 0.7) : inVo ? 0.085 : 0.38;
   const fadeIn = interpolate(f, [0, 10], [0, 1], clamp);
-  const fadeOut = interpolate(f, [925, TRAILER_FRAMES - 1], [1, 0], clamp);
+  const fadeOut = interpolate(f, [925 + D, TRAILER_FRAMES - 1], [1, 0], clamp);
   return base * fadeIn * fadeOut;
 };
 
@@ -493,12 +499,12 @@ const Sound: React.FC = () => (
   <>
     {!getInputProps().noMusic && <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={s(MUSIC_START)} volume={musicVol} />}
     {VO.map(([a, b, t], i) => (
-      <Sequence key={i} from={s(t)} durationInFrames={s(b - a) + 2} layout="none">
+      <Sequence key={i} from={s(t) + D} durationInFrames={s(b - a) + 2} layout="none">
         <Audio src={staticFile("media/vo_main.wav")} startFrom={s(a)} endAt={s(b)} volume={getInputProps().muteVo ? 0 : 1.15} />
       </Sequence>
     ))}
     {/* Act 1 */}
-    <Sfx at={0} src="city_traffic" vol={0.14} dur={SPLIT} />
+    <Sfx at={0} src="city_traffic" vol={0.14} dur={SPLIT_A} />
     <Sfx at={0} src="whoosh_cine" vol={0.55} />
     <Sfx at={6} src="glitch_text" vol={0.22} dur={30} />
     <Sfx at={TILT - 2} src="swipe_zoom" vol={0.55} />
@@ -510,32 +516,32 @@ const Sound: React.FC = () => (
     <Sfx at={DOORS_OPEN} src="vacuum" vol={0.6} />
     <Sfx at={U_KM} src="bass_hit" vol={0.9} />
     <Sfx at={U_KM} src="zoom_impact" vol={0.3} />
-    <Sfx at={SPLIT - 32} src="riser" vol={0.5} />
+    <Sfx at={SPLIT_A - 32} src="riser" vol={0.5} />
     {/* Act 2 */}
-    <Sfx at={SPLIT - 2} src="trailer_whoosh_impact" vol={0.5} dur={90} />
-    <Sfx at={voT(3.14)} src="hard_pop" vol={0.25} />
-    <Sfx at={voT(3.52)} src="sweep" vol={0.3} />
-    <Sfx at={351} src="whoosh_fast" vol={0.5} />
-    <Sfx at={voT(5.1)} src="heartbeat" vol={0.35} />
-    <Sfx at={voT(5.59)} src="tick_fast" vol={0.28} dur={32} />
-    <Sfx at={voT(5.59) + 32} src="bass_hit" vol={0.4} />
-    <Sfx at={480} src="whoosh_fast" vol={0.5} />
-    <Sfx at={voT(7.55)} src="phone_typing" vol={0.2} dur={45} />
-    <Sfx at={voT(9.5)} src="glitch_break" vol={0.4} />
-    <Sfx at={voT(10.8) - 2} src="ticktock" vol={0.25} dur={38} />
+    <Sfx at={SPLIT - 2 + D} src="trailer_whoosh_impact" vol={0.5} dur={90} />
+    <Sfx at={voT(3.14) + D} src="hard_pop" vol={0.25} />
+    <Sfx at={voT(3.52) + D} src="sweep" vol={0.3} />
+    <Sfx at={351 + D} src="whoosh_fast" vol={0.5} />
+    <Sfx at={voT(5.1) + D} src="heartbeat" vol={0.35} />
+    <Sfx at={voT(5.59) + D} src="tick_fast" vol={0.28} dur={32} />
+    <Sfx at={voT(5.59) + 32 + D} src="bass_hit" vol={0.4} />
+    <Sfx at={480 + D} src="whoosh_fast" vol={0.5} />
+    <Sfx at={voT(7.55) + D} src="phone_typing" vol={0.2} dur={45} />
+    <Sfx at={voT(9.5) + D} src="glitch_break" vol={0.4} />
+    <Sfx at={voT(10.8) - 2 + D} src="ticktock" vol={0.25} dur={38} />
     {[0, 5, 10, 15, 20].map((k) => (
-      <Sfx key={k} at={voT(12.38) + k} src="atm_key" vol={0.2} dur={8} />
+      <Sfx key={k} at={voT(12.38) + k + D} src="atm_key" vol={0.2} dur={8} />
     ))}
-    <Sfx at={voT(12.38) + 26} src="coins" vol={0.65} />
-    <Sfx at={762} src="whoosh_cine" vol={0.45} />
-    <Sfx at={voT(15.94)} src="deep_impact" vol={0.55} />
-    <Sfx at={voT(15.94)} src="zoom_impact" vol={0.7} />
-    <Sfx at={voT(16.67) - 2} src="bass_hit" vol={0.4} />
+    <Sfx at={voT(12.38) + 26 + D} src="coins" vol={0.65} />
+    <Sfx at={762 + D} src="whoosh_cine" vol={0.45} />
+    <Sfx at={voT(15.94) + D} src="deep_impact" vol={0.55} />
+    <Sfx at={voT(15.94) + D} src="zoom_impact" vol={0.7} />
+    <Sfx at={voT(16.67) - 2 + D} src="bass_hit" vol={0.4} />
     
-    <Sfx at={voT(17.44) - 2} src="bass_hit" vol={0.4} />
-    <Sfx at={voT(17.44) + 4} src="coins" vol={0.35} />
-    <Sfx at={END_FREEZE} src="shutter" vol={0.65} />
-    <Sfx at={END_FREEZE} src="deep_impact" vol={0.55} />
+    <Sfx at={voT(17.44) - 2 + D} src="bass_hit" vol={0.4} />
+    <Sfx at={voT(17.44) + 4 + D} src="coins" vol={0.35} />
+    <Sfx at={END_FREEZE + D} src="shutter" vol={0.65} />
+    <Sfx at={END_FREEZE + D} src="deep_impact" vol={0.55} />
   </>
 );
 
@@ -543,14 +549,20 @@ const Sound: React.FC = () => (
 export const Trailer: React.FC = () => {
   useFonts();
   const f = useCurrentFrame();
-  const fadeOut = interpolate(f, [930, TRAILER_FRAMES - 1], [0, 1], clamp);
+  const fadeOut = interpolate(f, [930 + D, TRAILER_FRAMES - 1], [0, 1], clamp);
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Sequence durationInFrames={SPLIT}>
+      <Sequence durationInFrames={SPLIT_A}>
         <Act1 />
       </Sequence>
-      {f >= SPLIT - 1 && <Split />}
-      <Captions />
+      {f >= SPLIT_A - 1 && (
+        <Sequence from={D}>
+          <Split />
+        </Sequence>
+      )}
+      <Sequence from={D}>
+        <Captions />
+      </Sequence>
       <Finish />
       <AbsoluteFill style={{ background: "#000", opacity: fadeOut }} />
       <Sound />

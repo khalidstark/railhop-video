@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { Finish, Sfx, YELLOW, clamp, prog, setSfxDuck, useFonts } from "../../kit";
-import { AiLabel, At, Captions, Flash, LogoMark, OnCam, Slam, TEAL, media, spansOf, words } from "./common";
+import { At, Captions, Flash, LogoMark, OnCam, Slam, TEAL, media, spansOf, words } from "./common";
 import track from "../../../public/blocks/bvo/map_hub_track.json";
 
 /* 06_VO_so-we-built-railhop (10.76 s). Audio from frame 0, untouched. */
@@ -21,11 +21,18 @@ setSfxDuck((f) => (inVoice(f, 4, 6) ? 0.16 : 1), "BlockVO06");
 
 const A_END = 48; // on her: "So we built RAILHOP"
 const B_END = 88; // painted tyre: "shared bikes around each"
-const C_END = 118; // monorail station (AI illustration): "monorail station."
+const C_END = 118; // GIS map: the monorail line, diving into the station: "monorail station."
 // D: GIS map, hub -> zones -> spots
 
 type T = { st: [number, number]; z007: [number, number] };
 const TR = track as unknown as T[];
+
+const MapCredit: React.FC = () => (
+<div style={{ position: "absolute", left: 0, right: 0, bottom: 34, textAlign: "center", fontFamily: "Montserrat, Arial", fontWeight: 600, fontSize: 20,
+        color: "rgba(255,255,255,0.62)", letterSpacing: 0.5 }}>
+        RAILHOP GIS map · El Musheer Ahmed Ismail station · Buildings: GlobalBuildingAtlas · © OpenStreetMap contributors © CARTO
+      </div>
+);
 
 const MapScene: React.FC = () => {
   const f = useCurrentFrame();
@@ -72,10 +79,7 @@ const MapScene: React.FC = () => {
           </div>
         </At>
       )}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 34, textAlign: "center", fontFamily: "Montserrat, Arial", fontWeight: 600, fontSize: 20,
-        color: "rgba(255,255,255,0.62)", letterSpacing: 0.5 }}>
-        RAILHOP GIS map · El Musheer Ahmed Ismail station · Buildings: GlobalBuildingAtlas · © OpenStreetMap contributors © CARTO
-      </div>
+      <MapCredit />
     </AbsoluteFill>
   );
 };
@@ -94,7 +98,6 @@ const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, m
     <Sfx at={55} src="electric_whoosh" vol={0.5} />
     <Sfx at={80} src="bike_spin_fast" vol={0.25} dur={24} />
     <Sfx at={B_END - 2} src="whoosh_fast" vol={0.4} />
-    <Sfx at={C_END - 3} src="swipe_zoom" vol={0.45} />
     <Sfx at={143} src="hard_pop" vol={0.4} />
     <Sfx at={160} src="tech_slide" vol={0.35} />
     <Sfx at={220} src="sweep" vol={0.35} />
@@ -109,7 +112,6 @@ export const BlockVO06: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
   const zA = (fr: number) => 1.0 + 0.05 * prog(fr, 0, A_END, (x) => x) + 0.05 * prog(fr, 30, 38) ;
   const draw = prog(f, 4, 26, Easing.inOut(Easing.cubic));
   const nodes = prog(f, 20, 30, Easing.out(Easing.back(2)));
-  const heroRate = 1.5;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <OnCam clip="c06" from={0} to={A_END} zoom={zA}
@@ -135,15 +137,13 @@ export const BlockVO06: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
         </Sequence>
       )}
 
-      {/* monorail station with its bike point (site hero, AI illustration) */}
+      {/* the monorail line and its stations on the GIS map, diving into El Musheer station (continuous with the map scene) */}
       {f >= B_END && f < C_END && (
         <Sequence from={B_END} durationInFrames={C_END - B_END} layout="none">
-          <AbsoluteFill style={{ overflow: "hidden" }}>
-            <div style={{ position: "absolute", top: 0, height: 1920, width: 3413, left: -720 - 160 * prog(f, B_END, C_END, (x) => x),
-              transform: `scale(${1.0 + 0.05 * prog(f, B_END, C_END)})`, filter: "saturate(1.08) contrast(1.05)" }}>
-              <OffthreadVideo src={media("hero_dive.mp4")} playbackRate={heroRate} muted style={{ width: "100%", height: "100%" }} />
-            </div>
-            <AiLabel />
+          <AbsoluteFill>
+            <OffthreadVideo src={media("map_line.mp4")} muted style={{ width: 1080, height: 1920, filter: "contrast(1.06) saturate(1.05)" }} />
+            <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.5) 100%)" }} />
+            <MapCredit />
           </AbsoluteFill>
         </Sequence>
       )}
@@ -153,7 +153,6 @@ export const BlockVO06: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
 
       <Flash at={A_END} dur={6} color={YELLOW} peak={0.35} />
       <Flash at={B_END} dur={5} peak={0.4} />
-      <Flash at={C_END} dur={5} peak={0.35} />
       <Captions words={WORDS} />
       <Finish />
       <Sound withMusic={withMusic} muteVo={muteVo} />

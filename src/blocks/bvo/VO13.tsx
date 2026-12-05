@@ -23,7 +23,7 @@ setSfxDuck((f) => (inVoice(f, 4, 6) ? 0.16 : 1), "BlockVO13");
 
 const A_END = 64; // on him: "Bikes do not spread evenly."
 const B_END = 176; // ops map: empty / overflow
-const C1_END = 262; // ops page -> rebalancing proposal, min-cost card
+const C1_END = 272; // ops page -> rebalancing proposal, min-cost card
 const C2_END = 346; // ops map: one bike from a full point to an empty one
 const E_END = 550; // rider + hologram of the mission flow
 const F_END = 619; // on him: "without any van driving around the city"
@@ -139,7 +139,7 @@ const OpsPage: React.FC = () => {
           </div>
         </At>
       )}
-      <McfCard at={234} />
+      <McfCard at={222} />
     </AbsoluteFill>
   );
 };
@@ -186,7 +186,7 @@ const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, m
     <Sfx at={139} src="hard_pop" vol={0.35} />
     <Sfx at={B_END - 4} src="swipe_zoom" vol={0.45} />
     <Sfx at={220} src="sweep" vol={0.3} />
-    <Sfx at={234} src="shutter" vol={0.4} />
+    <Sfx at={222} src="shutter" vol={0.4} />
     <Sfx at={C1_END - 3} src="whoosh_fast" vol={0.35} />
     <Sfx at={290} src="bike_bell_small" vol={0.35} />
     <Sfx at={330} src="confirm" vol={0.3} />

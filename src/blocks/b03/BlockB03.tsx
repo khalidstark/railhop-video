@@ -212,10 +212,6 @@ const Wall: React.FC = () => {
             <div style={{ position: "absolute", left: 50, top: 1560, ...drop(18, -2) }}>
               <Clipping img="shots/ahram_22_quote.png" w={640} seed={12} />
             </div>
-            {/* QR card */}
-            <div style={{ position: "absolute", left: 600, top: 1830, ...drop(26, 4) }}>
-              <QRCard qr="ahram_22" title="22 stations, full line" source="Ahram Online, 26 Jun 2026" w={380} seed={4} />
-            </div>
             {/* Wikipedia */}
             <div style={{ position: "absolute", left: 60, top: 1960, ...drop(32, -3) }}>
               <Clipping img="shots/wiki_22_quote.png" w={500} seed={11} tape={false} />
@@ -355,7 +351,7 @@ const Behind: React.FC<{ f: number }> = ({ f }) => {
             <Slam f={f} text="Assume" at={T.assume - 3} size={330} color="#fff" step={1} />
             <svg width={1000} height={120} viewBox="0 0 1000 120" style={{ position: "absolute", left: -40, top: 90, overflow: "visible" }}>
               <path d="M10 70 Q 500 40 990 64" stroke={RED} strokeWidth={26} strokeLinecap="round" fill="none"
-                strokeDasharray={1000} strokeDashoffset={1000 * (1 - prog(f, s(27.9), s(27.9) + 7))} />
+                strokeDasharray={1000} strokeDashoffset={1000 * (1 - prog(f, T.assume + 8, T.assume + 14))} />
             </svg>
           </div>
         </At>
@@ -411,16 +407,22 @@ const WalkerWords: React.FC<{ f: number }> = ({ f }) => {
 const Cards: React.FC<{ f: number }> = ({ f }) => (
   <>
     {/* where people concentrate */}
-    <Drop f={f} at={T.where1 + 6} out={T.walkCut - 7} x={290} y={1200} rot={-5} from="left">
+    <Drop f={f} at={T.where1} out={100} x={290} y={1200} rot={-5} from="left">
       <QRCard qr="worldpop" title="People, 100 m grid" source="WorldPop 2020 · CAPMAS census 2018" seed={2} />
     </Drop>
     {/* where they actually walk */}
-    <Drop f={f} at={T.walkCut + 4} out={WALL_A - 6} x={290} y={1180} rot={4} from="left">
+    <Drop f={f} at={T.walkCut} out={WALL_A + 12} x={790} y={1200} rot={4} from="right">
       <QRCard qr="geofabrik" title="Street network" source="OpenStreetMap · Geofabrik, Egypt" seed={5} />
     </Drop>
-    <Drop f={f} at={T.walkCut + 22} out={WALL_A - 6} x={790} y={1260} rot={-4} from="right">
+    <Drop f={f} at={106} out={WALL_A + 12} x={290} y={1220} rot={-4} from="left">
       <QRCard qr="tfc" title="22,220 interviews" source="Transport for Cairo OD survey" w={390} seed={6} />
     </Drop>
+    {/* the wall's source card, in front of the gliding wall */}
+    {f < WALL_B && (
+      <Drop f={f} at={WALL_A + 24} x={760} y={1250} rot={4} from="top">
+        <QRCard qr="ahram_22" title="22 stations, full line" source="Ahram Online, 26 Jun 2026" w={380} seed={4} />
+      </Drop>
+    )}
     {/* half a million */}
     <Drop f={f} at={T.half + 10} out={T.two - 9} x={830} y={1080} rot={5} from="right">
       <QRCard qr="ahram_500k" title="500,000 a day" source="Al-Ahram Weekly, 26 Mar 2026" w={320} seed={8}
@@ -496,14 +498,14 @@ const Sound: React.FC<{ withMusic: boolean; mute: boolean }> = ({ withMusic, mut
     {/* transitions sit in the gaps between phrases */}
     <Sfx at={T.data - 4} src="glitch_text" vol={0.35} dur={20} />
     <Sfx at={T.where1 - 4} src="whoosh_fast" vol={0.42} />
-    <Sfx at={T.where1 + 6} src="shutter" vol={0.6} />
+    <Sfx at={T.where1 + 1} src="shutter" vol={0.6} />
     <Sfx at={T.walkCut - 3} src="swipe_zoom" vol={0.52} />
-    <Sfx at={T.walkCut + 4} src="shutter" vol={0.6} />
-    <Sfx at={T.walkCut + 22} src="shutter" vol={0.6} />
+    <Sfx at={T.walkCut + 1} src="shutter" vol={0.6} />
+    <Sfx at={107} src="shutter" vol={0.6} />
     <Sfx at={WALL_A - 3} src="whoosh_cine" vol={0.5} />
     <Sfx at={WALL_A} src="shutter" vol={0.8} />
     <Sfx at={WALL_A + 12} src="shutter" vol={0.6} />
-    <Sfx at={WALL_A + 22} src="shutter" vol={0.6} />
+    <Sfx at={WALL_A + 25} src="shutter" vol={0.6} />
     <Sfx at={T.n22 - 2} src="hard_pop" vol={0.3} />
     <Sfx at={T.half - 2} src="whoosh_fast" vol={0.42} />
     <Sfx at={T.half + 12} src="shutter" vol={0.6} />

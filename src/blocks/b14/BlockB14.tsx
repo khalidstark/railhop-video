@@ -8,7 +8,7 @@ import { ModelWall, PilotWall } from "./Wall14";
    14_ONCAM_honest-part (11.7 s) at 0, 15_ONCAM_this-is-the-app (3.67 s) at 351, 17_ONCAM_test-first (5.6 s) at 461. */
 const C2 = 351;
 const C3 = 461;
-export const B14_FRAMES = C3 + 168;
+export const B14_FRAMES = C3 + 168 + 35; // +35 silent frames hold the pilot strips
 const t1 = (sec: number) => Math.round(sec * 30);
 const t2 = (sec: number) => C2 + Math.round(sec * 30);
 const t3 = (sec: number) => C3 + Math.round(sec * 30);
@@ -51,7 +51,8 @@ const A_END = 128; // clip 14 on camera (its own jump cut is at 4.27 s)
 const WALL1_END = C2; // model wall
 const B_END = C3; // clip 15: hologram, then into the app
 const C_END = 516; // "So we test first." (clip 17 jump cut at 1.83 s)
-const WALL3_END = 596; // pilot on the corridor, business case strips
+const WALL3_END = B14_FRAMES; // pilot on the corridor + business case strips, to the end
+const RR = 596; // "real rides." slams over the wall
 // D: 596 → end on him, "real rides"
 
 /* ───────────────────────── helpers ───────────────────────── */
@@ -59,7 +60,7 @@ const At: React.FC<{ x: number; y: number; children: React.ReactNode; style?: Re
   <div style={{ position: "absolute", left: x, top: y, width: "max-content", transform: "translate(-50%,-50%)", ...style }}>{children}</div>
 );
 
-const Slam: React.FC<{ text: string; at: number; size: number; color?: string; step?: number; style?: React.CSSProperties }> = ({ text, at, size, color = "#fff", step = 2, style }) => {
+const Slam: React.FC<{ text: string; at: number; size: number; color?: string; step?: number; stroke?: number; style?: React.CSSProperties }> = ({ text, at, size, color = "#fff", step = 2, stroke = 0, style }) => {
   const f = useCurrentFrame();
   return (
     <div style={{ display: "flex", whiteSpace: "nowrap", justifyContent: "center", ...style }}>
@@ -67,7 +68,8 @@ const Slam: React.FC<{ text: string; at: number; size: number; color?: string; s
         const p = prog(f, at + i * step, at + i * step + 7, Easing.out(Easing.back(1.8)));
         return (
           <span key={i} style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: size, lineHeight: 0.86, textTransform: "uppercase", color, display: "inline-block",
-            opacity: p > 0 ? 1 : 0, transform: `translateY(${(1 - p) * size * 0.5}px) scale(${1.4 - 0.4 * p})`, textShadow: "0 18px 40px rgba(0,0,0,0.35)" }}>
+            opacity: p > 0 ? 1 : 0, transform: `translateY(${(1 - p) * size * 0.5}px) scale(${1.4 - 0.4 * p})`, textShadow: "0 18px 40px rgba(0,0,0,0.35)",
+            WebkitTextStroke: stroke ? `${stroke}px ${INK}` : undefined, paintOrder: "stroke fill" }}>
             {ch === " " ? "\u00a0" : ch}
           </span>
         );
@@ -183,6 +185,7 @@ const Captions: React.FC = () => {
   const it = WORDS[cur];
   if (f > it.end + 4 && (cur + 1 >= WORDS.length || f < WORDS[cur + 1].at)) return null;
   if (f >= C2 + 100 && f < C3) return null; // the app fills the frame
+  if (f >= RR) return null; // the slammed words carry "real rides"
   const p = prog(f, it.at, it.at + 4, Easing.out(Easing.back(3)));
   const key = KEY.has(it.w);
   return (
@@ -233,7 +236,6 @@ const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, m
     <Sfx at={C_END - 3} src="whoosh_impact" vol={0.18} dur={12} />
     <Sfx at={562} src="sweep" vol={0.35} />
     <Sfx at={566} src="shutter" vol={0.3} />
-    <Sfx at={WALL3_END - 3} src="whoosh_fast" vol={0.4} />
     <Sfx at={t3(5.4)} src="deep_impact" vol={0.45} />
   </>
 );
@@ -247,7 +249,6 @@ export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
   const zA = (fr: number) => 1.03 + 0.05 * prog(fr, 0, A_END, (x) => x) + 0.03 * Math.max(0, 1 - Math.abs(fr - t1(2.0) - 2) / 6);
   const zB = (fr: number) => 1.0 + 0.04 * prog(fr, C2, C2 + 80, (x) => x);
   const zC = (fr: number) => 1.04 + 0.04 * prog(fr, C3, C_END, (x) => x) + 0.03 * Math.max(0, 1 - Math.abs(fr - t3(0.8) - 2) / 6);
-  const zD = (fr: number) => 1.1 + 0.05 * prog(fr, WALL3_END, B14_FRAMES, (x) => x);
   const swapNum = t1(1.96);
   return (
     <AbsoluteFill style={{ background: "#000" }}>
@@ -300,26 +301,22 @@ export const BlockB14: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
         } />
       {f >= C_END && f < WALL3_END && <PilotWall />}
 
-      {/* "real rides." */}
-      <OnCam clip="c17" from={WALL3_END} to={B14_FRAMES} offset={C3} zoom={zD}
-        behind={
-          <>
-            <At x={540} y={470} style={{ transform: "translate(-50%,-50%) rotateY(15deg)" }}>
-              <Slam text="Real" at={WALL3_END} size={300} color="#fff" step={2} />
-            </At>
-            {f >= t3(5.0) && (
-              <At x={540} y={760} style={{ transform: "translate(-50%,-50%) rotateY(15deg)" }}>
-                <Slam text="Rides" at={t3(5.0)} size={300} color={YELLOW} step={2} />
-              </At>
-            )}
-          </>
-        } />
+      {/* "real rides." over the wall, under the strips */}
+      {f >= RR && (
+        <AbsoluteFill style={{ perspective: 1400 }}>
+          <At x={540} y={1300} style={{ transform: "translate(-50%,-50%) rotateY(14deg) rotateX(6deg)" }}>
+            <div style={{ display: "flex", gap: 40, alignItems: "flex-end" }}>
+              <Slam text="Real" at={RR} size={230} color={INK} step={2} />
+              {f >= t3(5.0) && <Slam text="Rides" at={t3(5.0)} size={230} color={YELLOW} step={2} stroke={8} />}
+            </div>
+          </At>
+        </AbsoluteFill>
+      )}
 
       <Flash at={A_END} dur={5} peak={0.45} />
       <Flash at={C2} dur={5} peak={0.4} />
       <Flash at={C3} dur={6} color={TEAL} peak={0.35} />
       <Flash at={C_END} dur={4} peak={0.35} />
-      <Flash at={WALL3_END} dur={4} peak={0.35} />
       <Captions />
       <Finish />
       <Sound withMusic={withMusic} muteVo={muteVo} />

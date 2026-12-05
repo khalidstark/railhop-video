@@ -52,24 +52,22 @@ const CAM: Cam[] = [
   fill(0, P1),
   fill(2.18, P1),
   [2.95, 900, 820, 0.86, 1.5], // OSM wall
-  [4.3, 1180, 1120, 0.72, 0], // streets drawn on the study map
-  [4.5, 1180, 1120, 0.72, 0],
-  [5.35, 2860, 800, 0.84, 2], // census + WorldPop
-  [5.85, 2880, 860, 0.86, 2],
-  [6.55, 3000, 2060, 0.86, -1], // TfC survey
-  [7.95, 3020, 2100, 0.9, -1.5],
-  [8.55, SM.x, SM.y, 0.8, 0], // back to the study map: grid
-  [9.25, SM.x - 60, SM.y + 120, 0.86, 0.5],
+  [3.9, 1350, 1150, 0.66, 0], // streets drawn on the study map, OSM + Geofabrik cards in view
+  [4.5, 1360, 1150, 0.66, 0],
+  [5.8, 2780, 1330, 0.62, 1], // one calm glide to a wide hold: census, WorldPop and TfC together
+  [7.95, 2800, 1380, 0.66, 0],
+  [8.55, SM.x + 20, SM.y, 1.0, 0], // back to the study map: grid
+  [9.25, SM.x - 5, SM.y + 100, 1.04, 0.5],
   fill(9.72, M1), // through into the map recording
   fill(10.7, M1),
   [11.25, routeMid[0], routeMid[1], 1.55, 0], // street vs straight
   [13.8, routeMid[0] + 20, routeMid[1] - 10, 1.7, -0.5],
   [14.55, z7w[0], z7w[1] + 120, 1.05, 0], // zones
   [15.6, z7w[0], z7w[1] + 100, 1.1, 0.5],
-  [16.2, 1760, 3170, 0.8, -1], // MILP wall
-  [18.9, 1760, 3200, 0.84, -1],
-  [19.75, 1760, 3980, 0.9, 1], // Hakimi + p-median
-  [21.2, 1760, 3990, 0.93, 1],
+  [16.2, 1760, 3060, 0.8, -1], // MILP wall (QR cards in the band under the big words)
+  [19.3, 1760, 3090, 0.84, -1],
+  [20.2, 1500, 4560, 1.1, 1], // Hakimi + p-median, stacked, the MILP cards out of frame
+  [21.3, 1500, 4570, 1.12, 1],
   [21.85, z7w[0] - 30, z7w[1] + 30, 1.9, 0], // spots picked inside the zone
   [23.35, z7w[0] - 30, z7w[1] + 40, 2.05, 0],
   fill(23.95, M2),
@@ -498,10 +496,10 @@ const yarn = (pts: number[][], sag = 90) => {
   return d;
 };
 const YARNS: { pts: number[][]; at: number }[] = [
-  { pts: [[1250, 1010], [SM.x - SM.w / 2 + 40, SM.y - SM.h / 2 + 60]], at: T(3.7) },
-  { pts: [[3100, 820], [SM.x + SM.w / 2, SM.y - SM.h / 2 + 56]], at: T(5.6) },
-  { pts: [[2650, 2340], [SM.x + SM.w / 2, SM.y + 300]], at: T(7.2) },
-  { pts: [[1590, 3830], [1800, 3890]], at: T(20.3) },
+  { pts: [[1110, 852], [SM.x - SM.w / 2 + 40, SM.y - SM.h / 2 + 60]], at: T(3.7) },
+  { pts: [[3340, 842], [SM.x + SM.w / 2, SM.y - SM.h / 2 + 56]], at: T(5.9) },
+  { pts: [[2600, 1622], [SM.x + SM.w / 2, SM.y + 300]], at: T(7.2) },
+  { pts: [[1812, 4150], [1880, 4650]], at: T(20.4) },
   { pts: [[2920, 4000], [2920, 3800]], at: T(25.7) },
 ];
 
@@ -532,16 +530,6 @@ const Wall: React.FC = () => {
         <Place x={470} y={1420} r={-5}>
           <Clipping img="s_geofabrik.jpg" w={560} h={500} seed={6} />
         </Place>
-        <Place x={1080} y={1030} r={-3}>
-          <Land at={T(3.5)}>
-            <QRCard qr="osm" title="OpenStreetMap" source="streets · ODbL" w={420} seed={2} />
-          </Land>
-        </Place>
-        <Place x={480} y={1930} r={3}>
-          <Land at={T(3.9)}>
-            <QRCard qr="geofabrik" title="Geofabrik Egypt" source="OSM extract · 2026-11-29" w={420} seed={3} />
-          </Land>
-        </Place>
 
         {/* census + WorldPop */}
         <Place x={2650} y={470} r={3}>
@@ -553,18 +541,8 @@ const Wall: React.FC = () => {
           </Sheet>
           <Pin style={{ left: 370, top: 26 }} />
         </Place>
-        <Place x={3170} y={950} r={-2}>
-          <Land at={T(5.15)}>
-            <QRCard qr="capmas" title="Census" source="CAPMAS · via HDX" w={400} seed={8} />
-          </Land>
-        </Place>
         <Place x={2560} y={1090} r={-4}>
           <Clipping img="s_worldpop.jpg" w={600} h={380} seed={9} pos="left top" />
-        </Place>
-        <Place x={2560} y={1480} r={3}>
-          <Land at={T(5.5)}>
-            <QRCard qr="worldpop" title="WorldPop 100 m" source="Egypt 2020 · CC BY 4.0" w={400} seed={10} />
-          </Land>
         </Place>
 
         {/* TfC OD survey */}
@@ -577,13 +555,8 @@ const Wall: React.FC = () => {
           </Sheet>
           <Pin style={{ left: 430, top: 24 }} />
         </Place>
-        <Place x={3460} y={2560} r={4}>
+        <Place x={3330} y={2600} r={4}>
           <Clipping img="s_tfc.jpg" w={460} h={570} seed={13} />
-        </Place>
-        <Place x={2660} y={2470} r={-3}>
-          <Land at={T(6.2)}>
-            <QRCard qr="tfc" title="Transport for Cairo" source="OD survey · geonode:trip_lines · CC BY-NC" w={430} seed={14} />
-          </Land>
         </Place>
 
         <StudyMap />
@@ -596,18 +569,7 @@ const Wall: React.FC = () => {
         <Place x={2150} y={2980} r={4}>
           <Clipping img="s_highs.jpg" w={600} h={410} seed={16} filter="none" />
         </Place>
-        <Place x={2160} y={3430} r={-3}>
-          <QRCard qr="highs" title="HiGHS" source="MILP solver · MIT licence" w={400} seed={17} />
-        </Place>
-        <Place x={1180} y={3560} r={2}>
-          <QRCard qr="scipy" title="scipy milp" source="SciPy reference" w={400} seed={18} />
-        </Place>
-        <Place x={1330} y={4020} r={-2}>
-          <Land at={T(19.6)}>
-            <HakimiCard />
-          </Land>
-        </Place>
-        <Place x={2130} y={4080} r={2}>
+        <Place x={1500} y={4870} r={2}>
           <Land at={T(20.1)}>
             <PMedianCard />
           </Land>
@@ -664,6 +626,44 @@ const Wall: React.FC = () => {
           </div>
         </Place>
 
+        {/* QR cards: drawn above every print so nothing covers them */}
+        <Place x={945} y={960} r={-3} z={6}>
+          <Land at={T(3.2)}>
+            <QRCard qr="osm" title="OpenStreetMap" source="streets · ODbL" w={440} seed={2} titleSize={30} />
+          </Land>
+        </Place>
+        <Place x={905} y={1610} r={3} z={6}>
+          <Land at={T(3.0)}>
+            <QRCard qr="geofabrik" title="Geofabrik Egypt" source="OSM extract · 2026-11-29" w={420} seed={3} />
+          </Land>
+        </Place>
+        <Place x={3170} y={950} r={-2} z={6}>
+          <Land at={T(5.5)}>
+            <QRCard qr="capmas" title="Census" source="CAPMAS · via HDX" w={400} seed={8} />
+          </Land>
+        </Place>
+        <Place x={2600} y={1435} r={3} z={6}>
+          <Land at={T(5.6)}>
+            <QRCard qr="worldpop" title="WorldPop 100 m" source="Egypt 2020 · CC BY 4.0" w={400} seed={10} />
+          </Land>
+        </Place>
+        <Place x={2460} y={1700} r={-3} z={6}>
+          <Land at={T(6.0)}>
+            <QRCard qr="tfc" title="Transport for Cairo" source="OD survey · geonode:trip_lines · CC BY-NC" w={430} seed={14} />
+          </Land>
+        </Place>
+        <Place x={2120} y={3570} r={-3} z={6}>
+          <QRCard qr="highs" title="HiGHS" source="MILP solver · MIT licence" w={400} seed={17} />
+        </Place>
+        <Place x={1420} y={3560} r={2} z={6}>
+          <QRCard qr="scipy" title="scipy milp" source="SciPy reference" w={400} seed={18} />
+        </Place>
+        <Place x={1500} y={4368} r={-2} z={6}>
+          <Land at={T(19.6)}>
+            <HakimiCard />
+          </Land>
+        </Place>
+
         {/* red yarn between sources and the map */}
         <svg width={6000} height={6000} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
           {YARNS.map((y, i) => {
@@ -713,7 +713,7 @@ const MilpWords: React.FC = () => {
   const size = 168;
   return (
     <AbsoluteFill style={{ perspective: 1500, opacity: o }}>
-      <div style={{ position: "absolute", inset: 0, background: `rgba(11,11,15,${0.35 * prog(f, a, a + 8)})` }} />
+      <div style={{ position: "absolute", inset: 0, opacity: prog(f, a, a + 8), background: "linear-gradient(180deg, rgba(11,11,15,0.35) 0%, rgba(11,11,15,0.35) 58%, rgba(11,11,15,0) 64%)" }} />
       {MILP_LINES.map(([w, t], i) => {
         const at = T(t);
         if (f < at) return null;
@@ -828,11 +828,11 @@ export const BlockB07: React.FC = () => {
     <AbsoluteFill style={{ background: "#000" }}>
       <Wall />
       <Big text="OpenStreetMap" at={T(3.44)} out={T(4.38)} x={540} y={330} size={150} color="#fff" rx={10} ry={-8} step={1} />
-      <Big text="22,220" at={T(6.38)} out={T(7.95)} x={540} y={560} size={300} color={YELLOW} rx={8} ry={10} />
-      <Big text="trips" at={T(7.22)} out={T(7.95)} x={560} y={800} size={170} color="#fff" rx={8} ry={10} />
+      <Big text="22,220" at={T(6.38)} out={T(7.95)} x={540} y={240} size={240} color={YELLOW} rx={8} ry={10} />
+      <Big text="trips" at={T(7.22)} out={T(7.95)} x={560} y={430} size={130} color="#fff" rx={8} ry={10} />
       <Big text="100 m" at={T(9.84)} out={T(10.68)} x={540} y={560} size={330} color={YELLOW} rx={14} ry={-10} />
       <MilpWords />
-      <Big text="p-median" at={T(20.24)} out={T(21.3)} x={540} y={360} size={200} color="#fff" rx={10} ry={8} step={1} />
+      <Big text="p-median" at={T(20.24)} out={T(21.3)} x={540} y={290} size={180} color="#fff" rx={10} ry={8} step={1} />
       <Big text="Exact." at={T(25.94)} out={T(27.05)} x={540} y={520} size={290} color={YELLOW} rx={8} ry={-10} />
       <Big text="Not a guess." at={T(26.44)} out={T(27.05)} x={540} y={760} size={150} color="#fff" rx={8} ry={-10} step={1} />
       <Count n="7" word="stations" at={T(31.82)} out={T(32.7)} y={520} />

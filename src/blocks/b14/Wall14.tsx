@@ -199,7 +199,7 @@ const Drop: React.FC<{ at: number; x: number; y: number; rot: number; children: 
 export const MODEL_KEYS: Key[] = [
   [128, 470, 430, 1.08], [150, 480, 420, 1.12], [196, 560, 400, 1.18], [222, 590, 400, 1.2],
   [244, 500, 1280, 1.12], [268, 540, 1280, 1.17],
-  [290, 700, 2080, 0.76], [351, 705, 2060, 0.8],
+  [290, 680, 2040, 0.76], [351, 680, 2040, 0.78],
 ];
 
 export const ModelWall: React.FC = () => {
@@ -218,14 +218,14 @@ export const ModelWall: React.FC = () => {
         <PopChart draw={draw} lab={lab} />
       </Card>
       {/* the real inputs behind the model */}
-      <Drop at={274} x={0} y={1760} rot={-3}>
-        <QRCard qr="worldpop" img="src/worldpop.png" imgH={260} title="People, 100 m grid" source="WorldPop · CAPMAS census" w={430} seed={31} pin />
+      <Drop at={274} x={20} y={1780} rot={-2.5}>
+        <QRCard qr="worldpop" img="src/worldpop.png" imgH={260} title="People, 100 m grid" source="WorldPop · CAPMAS census" w={400} seed={31} pin />
       </Drop>
-      <Drop at={280} x={490} y={1800} rot={2}>
-        <QRCard qr="geofabrik" img="src/geofabrik.png" imgH={260} title="Streets and routes" source="OpenStreetMap · Geofabrik" w={430} seed={32} pin />
+      <Drop at={280} x={480} y={1800} rot={1.8}>
+        <QRCard qr="geofabrik" img="src/geofabrik.png" imgH={260} title="Streets and routes" source="OpenStreetMap · Geofabrik" w={400} seed={32} pin />
       </Drop>
-      <Drop at={286} x={980} y={1770} rot={-1.6}>
-        <QRCard qr="masry_8000" img="src/masry_8000.png" imgH={260} title="8,000 riders a day" source="Al-Masry Al-Youm, 24 Aug 2026" w={430} seed={33} pin />
+      <Drop at={286} x={940} y={1780} rot={-1.6}>
+        <QRCard qr="masry_8000" img="src/masry_8000.png" imgH={260} title="8,000 riders a day" source="Al-Masry Al-Youm, 24 Aug 2026" w={400} seed={33} pin />
       </Drop>
     </Board>
   );
@@ -254,7 +254,7 @@ const dOf = (pts: Pt[]) => "M" + pts.map(([x, y]) => `${x},${y}`).join(" L");
 
 export const PILOT_KEYS: Key[] = [
   [516, 470, 250, 1.22], [534, 500, 260, 1.3], [556, 2470, 420, 1.4], [566, 2480, 430, 1.42],
-  [582, 2460, 880, 0.95], [596, 2470, 900, 0.98],
+  [580, 2478, 860, 0.91], [664, 2478, 870, 0.92],
 ];
 
 export const PilotWall: React.FC = () => {
