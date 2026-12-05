@@ -20,9 +20,9 @@ const TEAL = "#16B8A6";
 
 type Member = { id: string; name: string; role: string; sprite: string; spriteFrames: number; spriteH: number };
 const CS: Member[] = [
-  { id: "rushdy", name: "Rushdy", role: "CS", sprite: "Rushdy", spriteFrames: 52, spriteH: 330 },
-  { id: "lamar", name: "Lamar", role: "CS", sprite: "Lamar", spriteFrames: 50, spriteH: 380 },
   { id: "khalid", name: "Khalid", role: "CS", sprite: "Khalid", spriteFrames: 100, spriteH: 380 },
+  { id: "lamar", name: "Lamar", role: "CS", sprite: "Lamar", spriteFrames: 50, spriteH: 380 },
+  { id: "rushdy", name: "Rushdy", role: "CS", sprite: "Rushdy", spriteFrames: 52, spriteH: 330 },
   { id: "mena", name: "Mena", role: "CS", sprite: "Mena", spriteFrames: 98, spriteH: 380 },
 ];
 const AHMED: Member = { id: "ahmed", name: "Ahmed", role: "Business", sprite: "Ahmed", spriteFrames: 73, spriteH: 400 };
