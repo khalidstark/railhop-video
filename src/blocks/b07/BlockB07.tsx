@@ -459,7 +459,7 @@ const SystemCard: React.FC = () => {
         </div>
         <div style={{ fontFamily: "'SF Mono', Menlo, monospace", fontSize: 23, marginTop: 26, color: "#2c6b2f" }}>HiGHS Status 7: Optimal</div>
         <div style={{ fontFamily: BODY, fontWeight: 800, fontSize: 20, marginTop: 8, color: "#5b4d38", letterSpacing: 1 }}>
-          7 STATIONS · 7 HUBS + 37 SPOTS · 96 BIKES · BIKE CAPEX 672,000 EGP
+          PITCH SCENARIO · 7 STATIONS · 7 HUBS + 43 SPOTS · 123 BIKES · CAPEX 1,011,000 EGP
         </div>
       </div>
     </Sheet>
@@ -836,8 +836,8 @@ export const BlockB07: React.FC = () => {
       <Big text="Exact." at={T(25.94)} out={T(27.05)} x={540} y={520} size={290} color={YELLOW} rx={8} ry={-10} />
       <Big text="Not a guess." at={T(26.44)} out={T(27.05)} x={540} y={760} size={150} color="#fff" rx={8} ry={-10} step={1} />
       <Count n="7" word="stations" at={T(31.82)} out={T(32.7)} y={520} />
-      <Count n="37" word="spots" at={T(33.28)} out={T(34.3)} y={430} />
-      <Count n="96" word="bikes" at={T(34.92)} out={T(35.72)} y={430} />
+      <Count n="43" word="spots" at={T(33.28)} out={T(34.3)} y={430} />
+      <Count n="123" word="bikes" at={T(34.92)} out={T(35.72)} y={430} />
       <Captions />
       <Finish />
       <Sound />
