@@ -22,9 +22,9 @@ export const camAt = (keys: Key[], f: number): Key => {
 };
 
 /** The paper board: camera glides over one continuous wall. */
-const Board: React.FC<{ keys: Key[]; children: React.ReactNode; blur?: number }> = ({ keys, children, blur = 0 }) => {
+const Board: React.FC<{ keys: Key[]; children: React.ReactNode; blur?: number; cam?: (f: number) => Key }> = ({ keys, children, blur = 0, cam }) => {
   const f = useCurrentFrame();
-  const [, cx, cy, z] = camAt(keys, f);
+  const [, cx, cy, z] = cam ? cam(f) : camAt(keys, f);
   return (
     <AbsoluteFill style={{ background: "#cdbfa6", overflow: "hidden" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transformOrigin: "0 0", filter: blur > 0.3 ? `blur(${blur}px)` : undefined,
@@ -196,11 +196,26 @@ const Drop: React.FC<{ at: number; x: number; y: number; rot: number; children: 
   );
 };
 
+const SCROLL_A = 288, SCROLL_B = 355;
+const CARD_X = [220, 680, 1140];
+const CARD_Z = 1.9;
 export const MODEL_KEYS: Key[] = [
   [128, 470, 430, 1.08], [150, 480, 420, 1.12], [196, 560, 400, 1.18], [222, 590, 400, 1.2],
   [244, 500, 1280, 1.12], [268, 540, 1280, 1.17],
-  [290, 680, 2040, 0.76], [351, 680, 2040, 0.78],
+  [SCROLL_A, CARD_X[0], 2050, CARD_Z], // dives onto the leftmost QR card
 ];
+
+/* the three QR cards: the camera scrolls left → right along them (SCROLL_A → SCROLL_B, ~2.2 s),
+   slowing at each card so every QR sits still enough to read, then holds on the last one. */
+const modelCam = (f: number): Key => {
+  if (f <= SCROLL_A) return camAt(MODEL_KEYS, f);
+  const u = Math.min(1, (f - SCROLL_A) / (SCROLL_B - SCROLL_A));
+  const a = 0.78; // velocity = 1 - a·cos(4πu): slow on each card, faster between them
+  const s = u - (a * Math.sin(4 * Math.PI * u)) / (4 * Math.PI);
+  const x = CARD_X[0] + (CARD_X[2] - CARD_X[0]) * s + 6 * Math.max(0, f - SCROLL_B) / 4;
+  const y = 2050 + 14 * Math.sin(Math.PI * s); // the middle card hangs a little lower
+  return [f, x, y, CARD_Z];
+};
 
 export const ModelWall: React.FC = () => {
   const f = useCurrentFrame();
@@ -210,7 +225,7 @@ export const ModelWall: React.FC = () => {
   const draw = prog(f, 226, 262, Easing.inOut(Easing.quad));
   const lab = prog(f, 254, 264);
   return (
-    <Board keys={MODEL_KEYS}>
+    <Board keys={MODEL_KEYS} cam={modelCam}>
       <Card x={0} y={0} w={920} h={860} rot={-1.2} seed={21}>
         <NetChart grow={grow} hiFirst={hiFirst} hiLast={hiLast} tagK={prog(f, 132, 140)} />
       </Card>

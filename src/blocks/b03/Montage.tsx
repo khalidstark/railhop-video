@@ -1,23 +1,24 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, Freeze, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, HEAD, INK, RED, YELLOW, clamp, prog, s } from "../../kit";
 
-/* Student-interview montage: ~3.4 s of overlapping answers, then one clear line ("if not time, then money"). */
+/* Student-interview montage: ~3.4 s of overlapping answers, then one clear line ("this wastes so much of my time"). */
 const M = (p: string) => staticFile(`blocks/b03/stud/${p}`);
 const GRADE = "contrast(1.12) saturate(1.06) brightness(0.95) sepia(0.08)";
 
 // voices laid over each other: [file, file start s, file end s, local frame, volume]
 export const VOICES: [string, number, number, number, number][] = [
-  ["s2_2aff.mp4", 0.0, 2.62, 0, 0.8], // "this wastes a lot of my time"
+  ["s4_7c26.mp4", 0.42, 3.4, 0, 0.8], // "if it's not costing me time, it's costing me money"
   ["s1_be2f.mp4", 2.9, 5.1, 12, 0.5], // "I already walk a lot"
   ["s3_528d.mp4", 0.0, 1.95, 30, 0.5], // "... money"
   ["s5_0d25.mp4", 0.0, 1.75, 50, 0.45], // "station ... close to the university"
 ];
 const KEY_AT = 104; // the clear line starts (local frame)
-const KEY_FROM = 0.42; // s4 file time where it starts
-const KEY_END = 3.4;
+const KEY_SRC = "s2_2aff.mp4"; // student in glasses: "الموضوع ده بيضيّع لي وقت كتير جدًا" (this wastes so much of my time)
+const KEY_FROM = 0.0; // file time where it starts
+const KEY_END = 2.7; // speech ends ~2.56, file ends 2.73
 const FREEZE = KEY_AT + s(KEY_END - KEY_FROM) - 1;
-export const MONTAGE_FRAMES = FREEZE + 22;
+export const MONTAGE_FRAMES = FREEZE + 32; // = 216 -> block stays 1314 frames
 const keyT = (fileT: number) => KEY_AT + s(fileT - KEY_FROM);
 
 // card slams during the chaos: [local frame, voice index, x, y, rot, scale]
@@ -86,10 +87,12 @@ const Leak: React.FC<{ at: number; src?: string; from?: number; dur?: number; o?
   );
 };
 
-// English words for the clear line, timed to the Arabic (whisper on s4: "إن ما كانش بيضيع عليّ وقت، فبيضيع عليّ فلوس")
+// English words for the clear line, timed to the Arabic (whisper on s2: الموضوع@0.00 ده@0.98 بيضيع@1.14 لي@1.48 وقت@1.68 كتير@1.86 جدا@2.20)
 const SUBS: [number, string, boolean][] = [
-  [0.6, "If", false], [1.2, "not", false], [2.2, "time", true], [2.4, "then", false], [3.04, "money", true],
+  [0.0, "This", false], [1.14, "wastes", true], [1.48, "my", false], [1.68, "time", true], [1.86, "so", false], [2.2, "much", false],
 ];
+const T_WASTE = 1.14;
+const T_TIME = 1.68;
 
 const Subs: React.FC<{ lf: number }> = ({ lf }) => {
   let cur = -1;
@@ -116,25 +119,27 @@ export const Montage: React.FC = () => {
   const freezeZoom = 0;
   const gray = 0;
   const keyLayer = (person: boolean) => (
+    <Freeze frame={FREEZE} active={lf >= FREEZE}>
     <AbsoluteFill style={{ transform: `scale(${keyZoom + freezeZoom})`, transformOrigin: "50% 45%", filter: `${GRADE} grayscale(${gray * 0.85})` }}>
       {/* the clip starts when the key line starts (not at montage frame 0), so it plays live instead of holding its last frame */}
       <Sequence from={KEY_AT} layout="none">
-        <OffthreadVideo src={M(person ? "k_0d25_person.webm" : "k_0d25.mp4")} startFrom={0} muted transparent={person} style={{ width: 1080, height: 1920 }} />
+        <OffthreadVideo src={M(person ? "k_2aff_person.webm" : KEY_SRC)} startFrom={s(KEY_FROM)} muted transparent={person} style={{ width: 1080, height: 1920 }} />
       </Sequence>
     </AbsoluteFill>
+    </Freeze>
   );
   const keyScene = (
     <>
       {keyLayer(false)}
       <AbsoluteFill style={{ perspective: 1400 }}>
-        {lf >= keyT(2.2) - 2 && (
-          <div style={{ position: "absolute", left: 540, top: 470, transform: "translate(-50%,-50%) rotateY(18deg)" }}>
-            <Slam f={lf} text="Time" at={keyT(2.2) - 2} size={330} color="#fff" />
+        {lf >= keyT(T_WASTE) - 2 && (
+          <div style={{ position: "absolute", left: 540, top: 215, transform: "translate(-50%,-50%) rotateY(18deg)" }}>
+            <Slam f={lf} text="Wastes" at={keyT(T_WASTE) - 2} size={230} color="#fff" step={1} />
           </div>
         )}
-        {lf >= keyT(3.04) - 3 && (
-          <div style={{ position: "absolute", left: 540, top: 790, transform: "translate(-50%,-50%) rotateY(-18deg)" }}>
-            <Slam f={lf} text="Money" at={keyT(3.04) - 3} size={300} color={lf >= FREEZE ? RED : YELLOW} step={1} />
+        {lf >= keyT(T_TIME) - 2 && (
+          <div style={{ position: "absolute", left: 540, top: 455, transform: "translate(-50%,-50%) rotateY(-18deg)" }}>
+            <Slam f={lf} text="Time" at={keyT(T_TIME) - 2} size={400} color={lf >= FREEZE ? RED : YELLOW} step={1} />
           </div>
         )}
       </AbsoluteFill>
@@ -175,7 +180,7 @@ export const MontageSound: React.FC = () => (
       </Sequence>
     ))}
     <Sequence from={KEY_AT} durationInFrames={s(KEY_END - KEY_FROM) + 2} layout="none">
-      <Audio src={M("s4_7c26.mp4")} startFrom={s(KEY_FROM)} endAt={s(KEY_END)} volume={1.1} />
+      <Audio src={M(KEY_SRC)} startFrom={s(KEY_FROM)} endAt={s(KEY_END)} volume={(f) => 1.0 * interpolate(f, [0, 2], [0.4, 1], clamp)} />
     </Sequence>
   </>
 );

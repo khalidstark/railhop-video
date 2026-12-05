@@ -11,15 +11,23 @@ import cfg from "../../public/film/segments.json";
 function SEGS_HAS_OUTRO() {
   return ((cfg as unknown as { segments: { kind: string }[] }).segments).some((s) => s.kind === "outro");
 }
-type Seg = { id: string; src: string; startFrom: number; from: number; dur: number; kind: "trailer" | "talk" | "outro" | "closing" };
+type Seg = { id: string; src: string; startFrom: number; from: number; dur: number; kind: "trailer" | "talk" | "outro" | "closing" | "insert" };
 const SEGS = (cfg as unknown as { segments: Seg[]; total: number }).segments;
+// the opening (station scene, QR statement, resource wall) plays before the trailer; everything else is offset by it
+const INTRO = (cfg as unknown as { intro?: { src: string; dur: number } }).intro ?? null;
+const INTRO_DUR = INTRO?.dur ?? 0;
+const BODY_FRAMES = (cfg as unknown as { total: number }).total;
 const OUTRO_CARD = SEGS_HAS_OUTRO() ? 75 : 0; // logo card after the last shot (the recorded ending carries its own)
-export const FILM_FRAMES = (cfg as unknown as { total: number }).total + OUTRO_CARD;
+const BODY_END = BODY_FRAMES + OUTRO_CARD;
+export const FILM_FRAMES = INTRO_DUR + BODY_END;
 const MUSIC_START = TRAILER_MUSIC_START; // same offset as the trailer, so the drop still lands on its split
 const TRAILER_END = SEGS[0]?.kind === "trailer" ? SEGS[0].dur : 0;
-const JOINS = SEGS.slice(1).map((s) => s.from);
+// paper inserts cut in and out seamlessly (they start/end on the frame where the narration pauses): no flash there
+const isIns = (s?: Seg) => s?.kind === "insert";
+const JOINS = SEGS.slice(1).filter((s, i) => !isIns(s) && !isIns(SEGS[i])).map((s) => s.from);
+const INSERTS = SEGS.filter(isIns);
 // joins that change world (on-camera ↔ collage/outro) get a light leak as well as the flash
-const LEAK_AT = new Set(SEGS.filter((s) => ["b03", "vo06", "vo12", "vo13", "vo16", "vo18", "team"].includes(s.id) || s.kind === "outro").map((s) => s.from));
+const LEAK_AT = new Set(SEGS.filter((s) => ["b03", "vo06", "vo12", "vo13a", "vo16", "vo18", "team"].includes(s.id) || s.kind === "outro").map((s) => s.from));
 
 // stray off-camera voice to silence inside a block: [block id, from s, to s]
 const MUTES: [string, number, number][] = [
@@ -38,16 +46,19 @@ const musicVol = (f: number) => {
   const swell = JOINS.reduce((m, j) => Math.max(m, interpolate(f, [j - 14, j - 2, j + 6, j + 16], [0, 1, 1, 0], clamp)), 0);
   const outro = SEGS.find((s) => s.kind === "outro");
   if (outro && f >= outro.from) {
-    const end = FILM_FRAMES;
+    const end = BODY_END;
     return interpolate(f, [outro.from, outro.from + 12, end - 40, end - 1], [0.12, 0.5, 0.5, 0], clamp);
   }
   const closing = SEGS.find((s) => s.kind === "closing");
   if (closing && f >= closing.from) {
     const voEnd = closing.from + Math.round(15.9 * 30);
-    return interpolate(f, [closing.from, voEnd, voEnd + 10, FILM_FRAMES - 30, FILM_FRAMES - 1], [0.12, 0.12, 0.5, 0.5, 0], clamp);
+    return interpolate(f, [closing.from, voEnd, voEnd + 10, BODY_END - 30, BODY_END - 1], [0.12, 0.12, 0.5, 0.5, 0], clamp);
   }
   const base = 0.1;
-  return nearJoin ? base + (0.38 - base) * swell : base;
+  // no voice during a paper insert: lift the bed a little
+  const ins = INSERTS.reduce((m, s) => Math.max(m, interpolate(f, [s.from - 4, s.from + 10, s.from + s.dur - 10, s.from + s.dur + 2], [0, 1, 1, 0], clamp)), 0);
+  const v = nearJoin ? base + (0.38 - base) * swell : base;
+  return Math.max(v, base + (0.3 - base) * ins);
 };
 
 const Flash: React.FC<{ at: number; dur?: number; color?: string; peak?: number }> = ({ at, dur = 7, color = "#fff", peak = 0.75 }) => {
@@ -107,6 +118,21 @@ const OutroCard: React.FC<{ from: number }> = ({ from }) => {
 
 export const Film: React.FC = () => {
   useFonts();
+  return (
+    <AbsoluteFill style={{ background: "#000" }}>
+      {INTRO && (
+        <Sequence durationInFrames={INTRO_DUR}>
+          <OffthreadVideo src={staticFile(INTRO.src)} style={{ width: 1080, height: 1920 }} />
+        </Sequence>
+      )}
+      <Sequence from={INTRO_DUR}>
+        <Body />
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
+
+const Body: React.FC = () => {
   const f = useCurrentFrame();
   const outro = SEGS.find((s) => s.kind === "outro");
   const outroEnd = outro ? outro.from + outro.dur : 0;
@@ -134,7 +160,7 @@ export const Film: React.FC = () => {
         </React.Fragment>
       ))}
       {outro && <OutroCard from={outroEnd - 50} />}
-      <AbsoluteFill style={{ background: "#000", opacity: interpolate(f, [FILM_FRAMES - 18, FILM_FRAMES - 1], [0, 1], clamp) }} />
+      <AbsoluteFill style={{ background: "#000", opacity: interpolate(f, [BODY_END - 18, BODY_END - 1], [0, 1], clamp) }} />
 
       <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={Math.round(MUSIC_START * 30)} volume={musicVol} />
       {JOINS.map((j) => (

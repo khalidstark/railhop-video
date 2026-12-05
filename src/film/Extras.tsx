@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, INK, RED, Sfx, YELLOW, clamp, prog, useFonts } from "../kit";
 import words from "../../public/film/extra/words.json";
+import { ClosingCard } from "./closing/Card";
 
 /**
  * The three voiceovers recorded last (ride prices, the app, the ending), in the film's style:
@@ -258,16 +259,7 @@ export const AppVO: React.FC = () => {
 };
 
 /* ---------- 3. The ending ---------- */
-const Logo: React.FC<{ size: number; draw: number }> = ({ size, draw }) => (
-  // RAILHOP mark from the team prototype (Railhop_RealMap_IdentityFlow_Prototype.html header)
-  <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
-    <path d="M9 26V12C9 9.8 11.7 8.8 13.1 10.5L22.9 25.5C24.3 27.2 27 26.2 27 24V10" stroke="#16B8A6" strokeWidth={3.2} strokeLinecap="round"
-      strokeDasharray={60} strokeDashoffset={60 * (1 - draw)} />
-    <circle cx="9" cy="26" r={3.5 * Math.min(1, draw * 3)} fill="#FFFFFF" />
-    <circle cx="27" cy="10" r={3.5 * prog(draw, 0.7, 1)} fill="#4C85E8" />
-  </svg>
-);
-
+// the RAILHOP mark (Logo) and the collage card live in ./closing/Card.tsx
 export const ClosingVO: React.FC = () => {
   useFonts();
   const f = useCurrentFrame();
@@ -279,7 +271,6 @@ export const ClosingVO: React.FC = () => {
   const tClose = at("close", "close");
   const tComplete = at("close", "complete");
   const card = prog(f, tRail - 6, tRail + 14);
-  const draw = prog(f, tRail, tRail + 22, Easing.inOut(Easing.cubic));
   const end = CLOSE_FRAMES;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
@@ -306,27 +297,17 @@ export const ClosingVO: React.FC = () => {
           )}
         </At>
       )}
-      {/* RAILHOP gives them a third way → close the gap, complete the journey */}
-      {f >= tRail - 6 && (
-        <AbsoluteFill style={{ background: `rgba(8,14,22,${0.78 * card})`, alignItems: "center", justifyContent: "center" }}>
-          <Logo size={250} draw={draw} />
-          <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 190, color: "#fff", letterSpacing: 10, marginTop: 6,
-            opacity: prog(f, tRail + 4, tRail + 16), transform: `translateY(${(1 - prog(f, tRail + 4, tRail + 16)) * 40}px)` }}>RAILHOP</div>
-          <div style={{ fontFamily: BODY, fontWeight: 900, fontSize: 40, letterSpacing: 6, color: "#cfe9ff", marginTop: 4, opacity: prog(f, tThird, tThird + 8) * (1 - prog(f, tClose - 4, tClose + 2)),
-            textTransform: "uppercase", position: "absolute", top: 1240 }}>A third way</div>
-          <div style={{ position: "absolute", top: 1240, textAlign: "center" }}>
-            <div style={{ fontFamily: BODY, fontWeight: 900, fontSize: 46, letterSpacing: 6, color: "#fff", opacity: prog(f, tClose, tClose + 8), textTransform: "uppercase" }}>Close the gap.</div>
-            <div style={{ fontFamily: BODY, fontWeight: 900, fontSize: 46, letterSpacing: 6, color: YELLOW, marginTop: 8, opacity: prog(f, tComplete, tComplete + 8), textTransform: "uppercase" }}>
-              Complete the journey.
-            </div>
-          </div>
-        </AbsoluteFill>
-      )}
+      {/* RAILHOP gives them a third way → close the gap, complete the journey: the paper-collage wall rips up over the ride */}
+      <ClosingCard t={{ rail: tRail, third: tThird, way: at("close", "way"), close: tClose, gap: at("close", "gap"), complete: tComplete,
+        the2: at("close", "the", 3), journey: at("close", "journey"), end }} />
       {f < tRail - 6 && <Captions k="close" keys={["12", "18", "time", "money"]} />}
       <AbsoluteFill style={{ background: "#000", opacity: interpolate(f, [end - 16, end - 1], [0, 1], clamp) }} />
       <Audio src={staticFile("film/extra/vo_close.wav")} />
       <Sfx at={t12} src="hard_pop" vol={0.2} />
+      <Sfx at={tRail - 9} src="whoosh_fast" vol={0.16} dur={20} />
       <Sfx at={tRail} src="deep_impact" vol={0.35} dur={90} />
+      <Sfx at={at("close", "gap") + 12} src="hard_pop" vol={0.14} dur={15} />
+      <Sfx at={at("close", "journey") + 12} src="swipe_zoom" vol={0.12} dur={40} />
       <Sfx at={tComplete + 10} src="shockwave" vol={0.2} dur={60} />
     </AbsoluteFill>
   );

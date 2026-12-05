@@ -46,7 +46,7 @@ const inVoice = (f: number, pre = 2, post = 2) => SPANS.some(([a, b]) => f >= a 
 setSfxDuck((f) => (inVoice(f) ? 0.3 : 1));
 
 /* windows */
-const A_END = 62; // "And there are rules." on her — held until she starts "A rider…" so RULES lands fully
+const A_END = 52; // "And there are rules." on her — cut at 52: c08.mp4 has a jump cut at its frame 52, never shown
 const W1_END_F = C2; // wall: map
 const B_END = 489; // clip 2 on camera until the cut to the map
 const W2_END_F = 708; // map alert, then the app
@@ -154,8 +154,8 @@ const KEYS: Key[] = [
   [226, 1190, 830, 1.12], [252, 1215, 805, 1.18], [270, 1260, 720, 1.04], [296, 1100, 720, 0.88], [W1_END_F, 760, 720, 0.98],
   // W2 — the GPS alert, then the phone
   [B_END, 1360, 900, 1.45], [560, 1430, 905, 1.6], [590, 1450, 905, 1.64], [622, 2580, 760, 1.12], [W2_END_F, 2580, 740, 1.2],
-  // W3 — the cost line
-  [C_END, 2640, 1380, 1.0], [750, 2680, 1800, 1.05], [776, 2680, 1830, 1.08], [800, 2690, 2050, 0.9], [W3_END_F, 2690, 2110, 0.88],
+  // W3 — opens on the whole phone alone, then tilts down to the cost strips under it
+  [C_END, 2580, 730, 1.2], [741, 2585, 745, 1.2], [768, 2675, 1830, 1.05], [790, 2680, 1860, 1.08], [806, 2690, 2050, 0.92], [W3_END_F, 2690, 2110, 0.88],
 ];
 
 const WallScene: React.FC = () => {
@@ -202,8 +202,9 @@ const WallScene: React.FC = () => {
     }
   }
   const app = { start: 7.55, rate: 1.5, from: 597, taps: [{ at: 607, x: 215, y: 828 }, { at: 659, x: 215, y: 828 }] };
-  const marks = { veh: prog(f, 737, 751), row: prog(f, 770, 784) };
-  const pins = { lock: prog(f, 750, 758), gps: prog(f, 773, 781) };
+  // highlights once the strips are in frame (camera glides down 741→768)
+  const marks = { veh: prog(f, 755, 769), row: prog(f, 775, 789) };
+  const pins = { lock: prog(f, 768, 776), gps: prog(f, 780, 788) };
 
   // RedX over the rejected trip (screen space)
   const [, cx, cy, z] = camAt(KEYS, f);
@@ -249,9 +250,9 @@ const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, m
     <Sfx at={684} src="lock_success" vol={0.3} />
     <Sfx at={t2(13.08)} src="trailer_impact" vol={0.35} />
     <Sfx at={C_END - 3} src="whoosh_fast" vol={0.4} />
-    <Sfx at={737} src="sweep" vol={0.3} />
-    <Sfx at={750} src="shutter" vol={0.45} />
-    <Sfx at={773} src="hard_pop" vol={0.35} />
+    <Sfx at={755} src="sweep" vol={0.3} />
+    <Sfx at={768} src="shutter" vol={0.45} />
+    <Sfx at={780} src="hard_pop" vol={0.35} />
     <Sfx at={W3_END_F - 3} src="whoosh_fast" vol={0.35} />
     <Sfx at={t2(17.56)} src="cash_register_alt" vol={0.5} />
   </>
