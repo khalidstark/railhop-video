@@ -8,15 +8,18 @@ import cfg from "../../public/film/segments.json";
  * The whole RAILHOP film: every block render in script order, one continuous music bed,
  * a transition at each join (flash + whoosh, light leak on the bigger scene changes), and the logo outro.
  */
-type Seg = { id: string; src: string; startFrom: number; from: number; dur: number; kind: "trailer" | "talk" | "outro" };
+function SEGS_HAS_OUTRO() {
+  return ((cfg as unknown as { segments: { kind: string }[] }).segments).some((s) => s.kind === "outro");
+}
+type Seg = { id: string; src: string; startFrom: number; from: number; dur: number; kind: "trailer" | "talk" | "outro" | "closing" };
 const SEGS = (cfg as unknown as { segments: Seg[]; total: number }).segments;
-const OUTRO_CARD = 75; // logo card after the last shot
+const OUTRO_CARD = SEGS_HAS_OUTRO() ? 75 : 0; // logo card after the last shot (the recorded ending carries its own)
 export const FILM_FRAMES = (cfg as unknown as { total: number }).total + OUTRO_CARD;
 const MUSIC_START = 5.49; // same offset as the trailer, so the drop still lands on its split
 const TRAILER_END = SEGS[0]?.kind === "trailer" ? SEGS[0].dur : 0;
 const JOINS = SEGS.slice(1).map((s) => s.from);
 // joins that change world (on-camera ↔ collage/outro) get a light leak as well as the flash
-const LEAK_AT = new Set(SEGS.filter((s) => s.id === "b03" || s.id === "vo06" || s.id === "vo13" || s.kind === "outro").map((s) => s.from));
+const LEAK_AT = new Set(SEGS.filter((s) => ["b03", "vo06", "vo12", "vo13", "vo16", "vo18"].includes(s.id) || s.kind === "outro").map((s) => s.from));
 
 const musicVol = (f: number) => {
   if (f < TRAILER_END) return trailerMusicVol(f);
@@ -26,6 +29,11 @@ const musicVol = (f: number) => {
   if (outro && f >= outro.from) {
     const end = FILM_FRAMES;
     return interpolate(f, [outro.from, outro.from + 12, end - 40, end - 1], [0.12, 0.5, 0.5, 0], clamp);
+  }
+  const closing = SEGS.find((s) => s.kind === "closing");
+  if (closing && f >= closing.from) {
+    const voEnd = closing.from + Math.round(15.9 * 30);
+    return interpolate(f, [closing.from, voEnd, voEnd + 10, FILM_FRAMES - 30, FILM_FRAMES - 1], [0.12, 0.12, 0.5, 0.5, 0], clamp);
   }
   const base = 0.1;
   return nearJoin ? base + (0.38 - base) * swell : base;
