@@ -52,8 +52,10 @@ const SLIDE_FROM: [number, number][] = [[-700, 0], [0, -1200], [0, 1200], [700, 
 const Panel: React.FC<{ m: Member; R: Rect; dx?: number; dy?: number; border?: string; z?: number; squeezeX?: number }> = ({ m, R, dx = 0, dy = 0, border = "#fff", z = 1, squeezeX = 1 }) => (
   <div style={{ position: "absolute", left: R.x + dx, top: R.y + dy, width: R.w, height: R.h, zIndex: z, transform: `rotate(${R.r}deg) scaleX(${squeezeX})`,
     borderRadius: 26, overflow: "hidden", border: `6px solid ${border}`, boxShadow: "0 22px 50px rgba(0,0,0,0.55)", background: "#111" }}>
+    <Loop durationInFrames={220} layout="none">
     <OffthreadVideo src={staticFile(`team/v_${m.id}.mp4`)} muted
       style={{ position: "absolute", left: "50%", top: 0, height: "100%", width: "auto", minWidth: "100%", transform: "translateX(-50%) scale(1.25)", transformOrigin: "50% 18%", objectFit: "cover" }} />
+    </Loop>
     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(0,0,0,0.45) 100%)" }} />
   </div>
 );
@@ -116,6 +118,7 @@ export const TeamOutro: React.FC = () => {
         <div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 112, color: "#fff", letterSpacing: 6, lineHeight: 1 }}>THE TEAM</div>
       </div>
 
+      {noteIn < 1 && (
       <AbsoluteFill style={{ opacity: 1 - noteIn, transform: `scale(${1 - 0.08 * noteIn})` }}>
         {CS.map((m, i) => {
           const inP = prog(f, 4 + i * 5, 22 + i * 5, Easing.out(Easing.cubic));
@@ -149,6 +152,7 @@ export const TeamOutro: React.FC = () => {
           </>
         )}
       </AbsoluteFill>
+      )}
 
       {/* end card: logo, the QR note, and the real link codes */}
       {f >= NOTE_IN && (
