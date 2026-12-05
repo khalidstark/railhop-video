@@ -25,20 +25,20 @@ import track46 from "../../public/bike/track46.json";
 
 type Shot = { id: string; from: number; dur: number; start?: number; rate?: number; look: "cool" | "pop" | "warm" };
 export const SHOTS: Shot[] = [
-  { id: "b6742", from: 0, dur: 43, start: 0.1, rate: 1.2, look: "cool" }, // walks up, opens the app
-  { id: "b6743", from: 43, dur: 30, look: "cool" }, // phone close
-  { id: "b6744", from: 73, dur: 45, look: "cool" }, // scans the bike
-  { id: "b6745", from: 118, dur: 48, look: "warm" }, // takes the bike
-  { id: "b6746", from: 166, dur: 36, look: "pop" }, // foot on pedal → paint floods the tyre
-  { id: "b6747", from: 202, dur: 58, look: "pop" }, // tyre rolls off
-  { id: "b6751", from: 260, dur: 47, start: 0.1, look: "warm" }, // rides toward camera
-  { id: "b6753", from: 307, dur: 40, start: 0.35, look: "warm" }, // rides past
-  { id: "b6754", from: 347, dur: 84, look: "warm" }, // rides away through the gate
+  { id: "b6742", from: 0, dur: 64, start: 0, rate: 0.85, look: "cool" }, // walks up, opens the app
+  { id: "b6743", from: 64, dur: 40, rate: 0.75, look: "cool" }, // phone close
+  { id: "b6744", from: 104, dur: 57, rate: 0.8, look: "cool" }, // scans the bike
+  { id: "b6745", from: 161, dur: 48, look: "warm" }, // takes the bike
+  { id: "b6746", from: 209, dur: 36, look: "pop" }, // foot on pedal → paint floods the tyre
+  { id: "b6747", from: 245, dur: 58, look: "pop" }, // tyre rolls off
+  { id: "b6751", from: 303, dur: 47, start: 0.1, look: "warm" }, // rides toward camera
+  { id: "b6753", from: 350, dur: 40, start: 0.35, look: "warm" }, // rides past
+  { id: "b6754", from: 390, dur: 84, look: "warm" }, // rides away through the gate
 ];
-export const BIKE_FRAMES = 431;
+export const BIKE_FRAMES = 474;
 
-const IGNITE = 172; // foot lands on the pedal
-const ROLL = 202;
+const IGNITE = 215; // foot lands on the pedal
+const ROLL = 245;
 const TEAL = "#2EE6D6";
 
 /* ---------- tyre geometry ---------- */
@@ -197,53 +197,74 @@ const RealSmoke: React.FC = () => {
   );
 };
 
-/* ---------- hologram of the real app screens ---------- */
-type Holo = { from: number; to: number; screens: [number, string][]; x: number; y: number; w: number; rotY: number; phone: [number, number] };
-const HOLOS: Holo[] = [
-  { from: 4, to: 43, screens: [[4, "06-home"], [24, "07-search"]], x: 800, y: 560, w: 380, rotY: -24, phone: [590, 820] },
-  { from: 43, to: 73, screens: [[43, "12-point-detail"], [58, "14-reservation"]], x: 820, y: 640, w: 380, rotY: -22, phone: [640, 1290] },
-  { from: 73, to: 118, screens: [[73, "15-scan"], [100, "16-unlocking"], [111, "17-ride"]], x: 290, y: 560, w: 360, rotY: 22, phone: [470, 1270] },
+/* ---------- one continuous hologram of the real app screens ---------- */
+// The panel stays up through all three phone shots and glides to the free side of the frame on each cut.
+const PHONE_END = 161;
+const SCREENS: [number, string][] = [
+  [4, "06-home"], [30, "07-search"], [64, "12-point-detail"], [86, "14-reservation"], [106, "15-scan"], [138, "16-unlocking"], [152, "17-ride"],
 ];
+// per shot: panel centre, width, tilt, and where the phone sits (beam origin)
+const POSE = [
+  { at: 0, x: 912, y: 560, w: 300, rotY: -24, phone: [590, 820] },
+  { at: 64, x: 895, y: 660, w: 330, rotY: -22, phone: [955, 1310] },
+  { at: 104, x: 300, y: 560, w: 390, rotY: 22, phone: [470, 1270] },
+];
+const pose = (f: number) => {
+  const ease = Easing.inOut(Easing.cubic);
+  const a = f < 64 ? POSE[0] : f < 104 ? POSE[1] : POSE[2];
+  const prev = f < 64 ? POSE[0] : f < 104 ? POSE[0] : POSE[1];
+  const k = ease(Math.min(1, Math.max(0, (f - a.at) / 12)));
+  const L = (u: number, v: number) => u + (v - u) * k;
+  // in the first shot he walks toward camera, so the phone drifts down and right
+  const e = Math.pow(Math.min(1, f / 62), 2.5);
+  const phone = f < 64 ? [590 + 70 * e, 820 + 270 * e] : a.phone;
+  return { x: L(prev.x, a.x), y: L(prev.y, a.y), w: L(prev.w, a.w), rotY: L(prev.rotY, a.rotY), phone };
+};
 
-const HoloPanel: React.FC<{ h: Holo }> = ({ h }) => {
+const HoloPanel: React.FC = () => {
   const f = useCurrentFrame();
-  if (f < h.from || f >= h.to) return null;
-  const local = f - h.from;
-  const appear = prog(local, 0, 8, Easing.out(Easing.cubic));
-  const leave = 1 - prog(f, h.to - 5, h.to);
-  const flicker = local < 7 ? (local % 2 ? 0.55 : 1) : 1 - 0.06 * ((f * 7) % 3 === 0 ? 1 : 0);
+  if (f < 4 || f >= PHONE_END) return null;
+  const appear = prog(f, 4, 14, Easing.out(Easing.cubic));
+  const leave = 1 - prog(f, PHONE_END - 6, PHONE_END);
+  const flicker = f < 12 ? (f % 2 ? 0.6 : 1) : 1;
+  const h = pose(f);
   const H = h.w * (1688 / 780);
-  let cur = h.screens[0];
-  for (const s of h.screens) if (f >= s[0]) cur = s;
-  const swap = prog(f, cur[0], cur[0] + 5);
-  const bob = Math.sin(f / 9) * 8;
+  let ci = 0;
+  for (let k = 0; k < SCREENS.length; k++) if (f >= SCREENS[k][0]) ci = k;
+  const cur = SCREENS[ci];
+  const prevScreen = SCREENS[Math.max(0, ci - 1)];
+  const swap = ci === 0 ? 1 : prog(f, cur[0], cur[0] + 8, Easing.inOut(Easing.cubic));
+  const bob = Math.sin(f / 11) * 8;
   const left = h.x - h.w / 2;
   const top = h.y - H / 2 + bob;
-  // light beam from the phone to the panel's lower edge
   const bx1 = h.x - h.w * 0.42;
   const bx2 = h.x + h.w * 0.42;
   const by = h.y + H / 2 + bob - 10;
+  const beamOn = 1 - 0.85 * (Math.abs(f - 64) < 6 || Math.abs(f - 104) < 6 ? 1 : 0); // beam blinks off while the panel travels on a cut
   return (
     <AbsoluteFill style={{ opacity: appear * leave * flicker }}>
-      <svg width={1080} height={1920} style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>
+      <svg width={1080} height={1920} style={{ position: "absolute", inset: 0, mixBlendMode: "screen", opacity: beamOn }}>
         <defs>
-          <linearGradient id={`beam${h.from}`} x1={h.phone[0]} y1={h.phone[1]} x2={h.x} y2={by} gradientUnits="userSpaceOnUse">
+          <linearGradient id="beam" x1={h.phone[0]} y1={h.phone[1]} x2={h.x} y2={by} gradientUnits="userSpaceOnUse">
             <stop offset={0} stopColor={TEAL} stopOpacity={0.55} />
             <stop offset={1} stopColor={TEAL} stopOpacity={0.05} />
           </linearGradient>
         </defs>
-        <polygon points={`${h.phone[0] - 10},${h.phone[1]} ${h.phone[0] + 10},${h.phone[1]} ${bx2},${by} ${bx1},${by}`} fill={`url(#beam${h.from})`} style={{ filter: "blur(6px)" }} />
+        <polygon points={`${h.phone[0] - 10},${h.phone[1]} ${h.phone[0] + 10},${h.phone[1]} ${bx2},${by} ${bx1},${by}`} fill="url(#beam)" style={{ filter: "blur(6px)" }} />
         <circle cx={h.phone[0]} cy={h.phone[1]} r={14} fill="#bffcf6" style={{ filter: `drop-shadow(0 0 16px ${TEAL})` }} />
       </svg>
       <div style={{ position: "absolute", left, top, width: h.w, height: H, perspective: 1200 }}>
         <div style={{ width: "100%", height: "100%", transform: `rotateY(${h.rotY}deg) scale(${0.85 + 0.15 * appear})`, transformOrigin: "50% 100%",
-          borderRadius: 44, overflow: "hidden", border: `3px solid ${TEAL}`, boxShadow: `0 0 30px ${TEAL}, 0 0 90px rgba(46,230,214,0.45)`, position: "relative" }}>
-          <Img src={staticFile(`bike/app/${cur[1]}.webp`)} style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.93,
-            transform: `translateX(${(1 - swap) * 30}px)`, filter: "saturate(1.1)" }} />
-          {/* holographic scanlines + sheen */}
+          borderRadius: 44, overflow: "hidden", border: `3px solid ${TEAL}`, boxShadow: `0 0 30px ${TEAL}, 0 0 90px rgba(46,230,214,0.45)`, position: "relative", background: "#0b1d2a" }}>
+          {swap < 1 && (
+            <Img src={staticFile(`bike/app/${prevScreen[1]}.webp`)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover",
+              opacity: 0.93 * (1 - swap), transform: `translateX(${-swap * 40}px)` }} />
+          )}
+          <Img src={staticFile(`bike/app/${cur[1]}.webp`)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover",
+            opacity: 0.93 * swap, transform: `translateX(${(1 - swap) * 40}px)`, filter: "saturate(1.1)" }} />
           <div style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(0deg, rgba(46,230,214,0.10) 0px, rgba(46,230,214,0.10) 2px, transparent 2px, transparent 6px)", mixBlendMode: "screen" }} />
           <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${110 + f * 2}deg, transparent 40%, rgba(255,255,255,0.18) 50%, transparent 60%)` }} />
-          <div style={{ position: "absolute", inset: 0, background: "rgba(46,230,214,0.08)" }} />
+          <div style={{ position: "absolute", inset: 0, background: "rgba(46,230,214,0.06)" }} />
         </div>
       </div>
     </AbsoluteFill>
@@ -283,7 +304,7 @@ export const BikeRide: React.FC = () => {
   const sweep = prog(f, IGNITE, IGNITE + 11, Easing.out(Easing.cubic));
   const alpha = interpolate(f, [IGNITE, IGNITE + 2, ROLL + 46, ROLL + 54], [0, 1, 1, 0], clamp);
   const spin = Math.max(0, f - IGNITE) ** 1.5 * 9;
-  const w = f < ROLL ? wheel46(f - 166) : wheel47(f - ROLL);
+  const w = f < ROLL ? wheel46(f - 209) : wheel47(f - ROLL);
   const punch = 1 + 0.05 * interpolate(f, [IGNITE, IGNITE + 3, IGNITE + 12], [0, 1, 0], clamp);
   const s46 = SHOTS[4];
   const s47 = SHOTS[5];
@@ -300,11 +321,9 @@ export const BikeRide: React.FC = () => {
       ))}
 
       {/* cool phone section */}
-      {f < 118 && <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,180,220,0.16), rgba(0,40,80,0.16))", mixBlendMode: "soft-light" }} />}
-      {HOLOS.map((h) => (
-        <HoloPanel key={h.from} h={h} />
-      ))}
-      <Flash at={111} dur={8} color={TEAL} peak={0.45} />
+      {f < PHONE_END && <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,180,220,0.16), rgba(0,40,80,0.16))", mixBlendMode: "soft-light" }} />}
+      <HoloPanel />
+      <Flash at={152} dur={8} color={TEAL} peak={0.45} />
 
       {/* painted tyre */}
       <RealSmoke />
@@ -321,9 +340,9 @@ export const BikeRide: React.FC = () => {
       {/* warm ride section */}
       <Leak src="leak_amber.mp4" from={ROLL + 50} dur={20} start={4.2} peak={1} />
       <Flash at={ROLL + 56} dur={10} color="#ffe6a0" peak={0.7} />
-      <Leak src="leak_amber.mp4" from={300} dur={70} start={2} peak={0.55} />
-      <Leak src="leak_amber.mp4" from={383} dur={48} start={8} peak={0.4} />
-      <AbsoluteFill style={{ opacity: f >= 260 ? 1 : 0, background: "linear-gradient(0deg, rgba(255,140,0,0.12), rgba(255,200,80,0.05))", mixBlendMode: "soft-light" }} />
+      <Leak src="leak_amber.mp4" from={343} dur={70} start={2} peak={0.55} />
+      <Leak src="leak_amber.mp4" from={426} dur={48} start={8} peak={0.4} />
+      <AbsoluteFill style={{ opacity: f >= 303 ? 1 : 0, background: "linear-gradient(0deg, rgba(255,140,0,0.12), rgba(255,200,80,0.05))", mixBlendMode: "soft-light" }} />
 
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.45) 100%)", pointerEvents: "none" }} />
 
@@ -331,13 +350,14 @@ export const BikeRide: React.FC = () => {
         <>
           <Sfx at={4} src="msg_pop" vol={0.4} />
           <Sfx at={5} src="electric_hum" vol={0.25} />
-          <Sfx at={24} src="tech_slide" vol={0.3} />
-          <Sfx at={43} src="sweep" vol={0.3} />
-          <Sfx at={58} src="confirm" vol={0.35} />
-          <Sfx at={76} src="scanner" vol={0.45} />
-          <Sfx at={100} src="lock_gear" vol={0.55} />
-          <Sfx at={109} src="lock_success" vol={0.6} />
-          <Sfx at={118} src="whoosh_fast" vol={0.45} />
+          <Sfx at={30} src="tech_slide" vol={0.3} />
+          <Sfx at={64} src="sweep" vol={0.3} />
+          <Sfx at={86} src="confirm" vol={0.35} />
+          <Sfx at={104} src="sweep" vol={0.25} />
+          <Sfx at={110} src="scanner" vol={0.45} />
+          <Sfx at={138} src="lock_gear" vol={0.55} />
+          <Sfx at={150} src="lock_success" vol={0.6} />
+          <Sfx at={161} src="whoosh_fast" vol={0.45} />
           <Sfx at={IGNITE - 18} src="riser" vol={0.35} dur={20} />
           <Sfx at={IGNITE} src="electric_whoosh" vol={0.6} />
           <Sfx at={IGNITE} src="bass_hit" vol={0.55} />
@@ -346,10 +366,10 @@ export const BikeRide: React.FC = () => {
           <Sfx at={ROLL + 2} src="wind_swoosh" vol={0.45} />
           <Sfx at={ROLL + 52} src="shockwave" vol={0.45} dur={40} />
           <Sfx at={ROLL + 54} src="whoosh_cine" vol={0.5} />
-          <Sfx at={260} src="bike_pedal" vol={0.4} dur={171} />
-          <Sfx at={290} src="bike_passing" vol={0.75} />
-          <Sfx at={318} src="bike_passing" vol={0.6} />
-          <Sfx at={347} src="wind_breeze" vol={0.25} dur={84} />
+          <Sfx at={303} src="bike_pedal" vol={0.4} dur={171} />
+          <Sfx at={333} src="bike_passing" vol={0.75} />
+          <Sfx at={361} src="bike_passing" vol={0.6} />
+          <Sfx at={390} src="wind_breeze" vol={0.25} dur={84} />
         </>
       )}
     </AbsoluteFill>
