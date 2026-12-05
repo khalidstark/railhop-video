@@ -93,17 +93,17 @@
    "src": "film/vo18.mp4",
    "startFrom": 0,
    "from": 7715,
-   "dur": 577,
+   "dur": 561,
    "kind": "closing"
   },
   {
    "id": "team",
    "src": "film/team.mp4",
    "startFrom": 0,
-   "from": 8292,
-   "dur": 420,
+   "from": 8276,
+   "dur": 417,
    "kind": "talk"
   }
  ],
- "total": 8712
+ "total": 8693
 }
