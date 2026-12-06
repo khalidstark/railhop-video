@@ -138,9 +138,9 @@ const SPRITES = (() => {
 const SPRITE_FRAMES: Record<string, number> = { Khalid: 100, Lamar: 50, Rushdy: 52, Mena: 98, Ahmed: 73 }; // 25 fps loops
 const Narrator: React.FC<{ from: number; to: number; who: string; seed: number }> = ({ from, to, who, seed }) => {
   const f = useCurrentFrame();
-  if (f < from - 2 || f > to + 10) return null;
+  if (f < from - 2 || f > to) return null;
   const pin = prog(f, from, from + 12, Easing.out(Easing.back(2.2)));
-  const pout = prog(f, to, to + 9, Easing.in(Easing.back(1.6)));
+  const pout = prog(f, to - 8, to, Easing.in(Easing.back(1.6))); // gone by the cut back to the speaker
   const p = pin * (1 - pout);
   if (p <= 0.001) return null;
   const tag = prog(f, from + 6, from + 16, Easing.out(Easing.back(2.6))) * (1 - pout);
