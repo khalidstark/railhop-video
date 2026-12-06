@@ -2,21 +2,22 @@ import React from "react";
 import { AbsoluteFill, Audio, Easing, Freeze, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, HEAD, INK, RED, YELLOW, clamp, prog, s } from "../../kit";
 
-/* Student-interview montage: ~3.4 s of overlapping answers, then one clear line ("this wastes so much of my time"). */
+/* Student-interview montage: ~3.4 s of overlapping answers, then one clear line ("if not my time, then my money"). */
 const M = (p: string) => staticFile(`blocks/b03/stud/${p}`);
 const GRADE = "contrast(1.12) saturate(1.06) brightness(0.95) sepia(0.08)";
 
 // voices laid over each other: [file, file start s, file end s, local frame, volume]
 export const VOICES: [string, number, number, number, number][] = [
-  ["s4_7c26.mp4", 0.42, 3.4, 0, 0.8], // "if it's not costing me time, it's costing me money"
+  ["s2_2aff.mp4", 0.0, 2.7, 0, 0.8], // "this wastes so much of my time" (7c26 time-or-money moved out: the clear line now says it)
   ["s1_be2f.mp4", 2.9, 5.1, 12, 0.5], // "I already walk a lot"
   ["s3_528d.mp4", 0.0, 1.95, 30, 0.5], // "... money"
   ["s5_0d25.mp4", 0.0, 1.75, 50, 0.45], // "station ... close to the university"
 ];
 const KEY_AT = 104; // the clear line starts (local frame)
-const KEY_SRC = "s2_2aff.mp4"; // student in glasses: "الموضوع ده بيضيّع لي وقت كتير جدًا" (this wastes so much of my time)
+const KEY_SRC = "s6_1900.mp4"; // student in grey jacket (director's clip VIDEO-2026-12-04-19-00-32): "if it's not my time, it's my money"
+const KEY_PERSON = "k_1900_person.webm";
 const KEY_FROM = 0.0; // file time where it starts
-const KEY_END = 2.7; // speech ends ~2.56, file ends 2.73
+const KEY_END = 2.7; // speech ends ~1.8, file ends 3.10 (same freeze point keeps the block at 1314 frames)
 const FREEZE = KEY_AT + s(KEY_END - KEY_FROM) - 1;
 export const MONTAGE_FRAMES = FREEZE + 32; // = 216 -> block stays 1314 frames
 const keyT = (fileT: number) => KEY_AT + s(fileT - KEY_FROM);
@@ -87,12 +88,12 @@ const Leak: React.FC<{ at: number; src?: string; from?: number; dur?: number; o?
   );
 };
 
-// English words for the clear line, timed to the Arabic (whisper on s2: الموضوع@0.00 ده@0.98 بيضيع@1.14 لي@1.48 وقت@1.68 كتير@1.86 جدا@2.20)
+// English words for the clear line, timed to the Arabic (whisper large-v3 word starts: 0.00, 0.26, 0.54, وقت@0.86, 1.16, 1.50; meaning confirmed by the director)
 const SUBS: [number, string, boolean][] = [
-  [0.0, "This", false], [1.14, "wastes", true], [1.48, "my", false], [1.68, "time", true], [1.86, "so", false], [2.2, "much", false],
+  [0.0, "If", false], [0.26, "not", false], [0.54, "my", false], [0.86, "time", true], [1.16, "then", false], [1.46, "money", true],
 ];
-const T_WASTE = 1.14;
-const T_TIME = 1.68;
+const T_WASTE = 0.86; // TIME slam
+const T_TIME = 1.46; // MONEY slam
 
 const Subs: React.FC<{ lf: number }> = ({ lf }) => {
   let cur = -1;
@@ -123,7 +124,7 @@ export const Montage: React.FC = () => {
     <AbsoluteFill style={{ transform: `scale(${keyZoom + freezeZoom})`, transformOrigin: "50% 45%", filter: `${GRADE} grayscale(${gray * 0.85})` }}>
       {/* the clip starts when the key line starts (not at montage frame 0), so it plays live instead of holding its last frame */}
       <Sequence from={KEY_AT} layout="none">
-        <OffthreadVideo src={M(person ? "k_2aff_person.webm" : KEY_SRC)} startFrom={s(KEY_FROM)} muted transparent={person} style={{ width: 1080, height: 1920 }} />
+        <OffthreadVideo src={M(person ? KEY_PERSON : KEY_SRC)} startFrom={s(KEY_FROM)} muted transparent={person} style={{ width: 1080, height: 1920 }} />
       </Sequence>
     </AbsoluteFill>
     </Freeze>
@@ -134,12 +135,12 @@ export const Montage: React.FC = () => {
       <AbsoluteFill style={{ perspective: 1400 }}>
         {lf >= keyT(T_WASTE) - 2 && (
           <div style={{ position: "absolute", left: 540, top: 215, transform: "translate(-50%,-50%) rotateY(18deg)" }}>
-            <Slam f={lf} text="Wastes" at={keyT(T_WASTE) - 2} size={230} color="#fff" step={1} />
+            <Slam f={lf} text="Time" at={keyT(T_WASTE) - 2} size={300} color="#fff" step={1} />
           </div>
         )}
         {lf >= keyT(T_TIME) - 2 && (
           <div style={{ position: "absolute", left: 540, top: 455, transform: "translate(-50%,-50%) rotateY(-18deg)" }}>
-            <Slam f={lf} text="Time" at={keyT(T_TIME) - 2} size={400} color={lf >= FREEZE ? RED : YELLOW} step={1} />
+            <Slam f={lf} text="Money" at={keyT(T_TIME) - 2} size={330} color={lf >= FREEZE ? RED : YELLOW} step={1} />
           </div>
         )}
       </AbsoluteFill>
