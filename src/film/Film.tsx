@@ -1,8 +1,9 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, Loop, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, Sfx, YELLOW, clamp, prog, useFonts } from "../kit";
 import { TRAILER_MUSIC_START, trailerMusicVol } from "../Trailer";
 import cfg from "../../public/film/segments.json";
+import spritesCfg from "../../public/film/sprites.json";
 
 /**
  * The whole RAILHOP film: every block render in script order, one continuous music bed,
@@ -116,6 +117,46 @@ const OutroCard: React.FC<{ from: number }> = ({ from }) => {
   );
 };
 
+
+/* ── narrator sticker: when the voice explains over a cutaway (speaker off screen), their team sprite pops up in the corner ──
+   intervals (body frames) come from public/film/sprites.json: speaker per block × person detection on the cut (presenter not in frame). */
+const SPRITES = (spritesCfg as unknown as { intervals: [number, number, string][] }).intervals;
+const SPRITE_FRAMES: Record<string, number> = { Khalid: 100, Lamar: 50, Rushdy: 52, Mena: 98, Ahmed: 73 }; // 25 fps loops
+const Narrator: React.FC<{ from: number; to: number; who: string; seed: number }> = ({ from, to, who, seed }) => {
+  const f = useCurrentFrame();
+  if (f < from - 2 || f > to + 10) return null;
+  const pin = prog(f, from, from + 12, Easing.out(Easing.back(2.2)));
+  const pout = prog(f, to, to + 9, Easing.in(Easing.back(1.6)));
+  const p = pin * (1 - pout);
+  if (p <= 0.001) return null;
+  const tag = prog(f, from + 6, from + 16, Easing.out(Easing.back(2.6))) * (1 - pout);
+  const bob = Math.sin((f - from) / 11 + seed) * 5;
+  const H = 300;
+  const loop = Math.round(((SPRITE_FRAMES[who] ?? 60) / 25) * 30);
+  return (
+    <div style={{ position: "absolute", left: 952, top: 1888 + bob, transform: `translate(-50%,-100%) translateY(${(1 - pin) * 160}px) scale(${0.35 + 0.65 * p}) rotate(${(1 - p) * 14}deg)`,
+      transformOrigin: "50% 100%", opacity: Math.min(1, p * 1.6) }}>
+      {/* soft paper shadow puddle */}
+      <div style={{ position: "absolute", left: "50%", bottom: -8, width: H * 0.5, height: 26, transform: "translateX(-50%)", borderRadius: "50%",
+        background: "radial-gradient(ellipse, rgba(0,0,0,0.45), rgba(0,0,0,0) 70%)" }} />
+      <div style={{ height: H, filter: "drop-shadow(0 0 0 #fff) drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 12px 14px rgba(0,0,0,0.5))" }}>
+        <Sequence from={from - 2} layout="none">
+          <Loop durationInFrames={loop} layout="none">
+            <OffthreadVideo src={staticFile(`team/${who}.webm`)} transparent muted style={{ height: H, width: "auto" }} />
+          </Loop>
+        </Sequence>
+      </div>
+      {/* torn name tag */}
+      <div style={{ position: "absolute", left: "50%", top: -26, transform: `translateX(-50%) rotate(-5deg) scale(${tag})`, background: YELLOW, color: "#0B0B0F",
+        fontFamily: "Anton, Impact, sans-serif", fontSize: 34, letterSpacing: 2, padding: "2px 16px 0", textTransform: "uppercase", whiteSpace: "nowrap",
+        clipPath: "polygon(0 8%, 6% 0, 18% 10%, 33% 2%, 47% 9%, 62% 0, 78% 8%, 92% 1%, 100% 10%, 98% 92%, 86% 100%, 70% 91%, 54% 100%, 38% 92%, 22% 100%, 8% 91%, 1% 100%)",
+        boxShadow: "0 6px 12px rgba(0,0,0,0.35)" }}>
+        {who}
+      </div>
+    </div>
+  );
+};
+
 export const Film: React.FC = () => {
   useFonts();
   return (
@@ -152,6 +193,8 @@ const Body: React.FC = () => {
           )}
         </Sequence>
       ))}
+
+      {SPRITES.map(([a, b, who], i) => <Narrator key={i} from={a} to={b} who={who} seed={i} />)}
 
       {JOINS.map((j) => (
         <React.Fragment key={j}>
