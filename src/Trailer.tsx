@@ -30,35 +30,55 @@ const SPLIT_A = SPLIT + D; // the same moment on the absolute timeline
 const END_FREEZE = 900;
 export const TRAILER_FRAMES = 960 + D;
 
-// Voiceover phrases (cleaned vo_main.wav): [file start, file end, trailer start (s), key]
+// Voiceover: Mena's re-recorded narration (2026-12-06), cleaned (highpass, light FFT denoise, EQ, de-ess,
+// 3:1 compression) and mastered to −16 LUFS: public/trailer2/vo_trailer.wav.
+// Phrases are cut in the silences of the recording: [file start, file end, trailer start (s, core timeline), key].
+// Each phrase is placed so its key word lands where the picture expects it ("Two" just after the drop,
+// "Walk" on the heat-panel push, "36" on the timer, "or" on the car-panel push, ...).
+const VO_SRC = "trailer2/vo_trailer.wav";
 const VO: [number, number, number, string][] = [
-  [0.0, 3.05, 6.65, "U"], // My university is three kilometres away.
-  [3.05, 4.15, 10.15, "A"], // Two options.
-  [4.15, 5.56, 11.7, "B"], // Walk, in this heat:
-  [5.56, 7.3, 13.6, "C"], // thirty-six minutes.
-  [7.3, 10.45, 16.0, "D"], // Or order a car, in a district with almost no cars.
-  [10.45, 11.27, 19.6, "E"], // You wait,
-  [11.27, 14.97, 21.0, "F"], // and then you pay about fifty pounds for three kilometres.
-  [14.97, 16.6, 25.4, "G"], // Either way, you lose.
-  [16.6, 17.33, 27.55, "H"], // Time,
-  [17.33, 18.38, 28.45, "I"], // or money.
+  [0.62, 3.42, 7.07, "U"], // My university is three kilometers away.
+  [3.42, 4.38, 10.1, "A"], // Two options.
+  [4.38, 6.0, 11.6, "B"], // Walk in this heat,
+  [6.0, 7.65, 13.37, "C"], // 36 minutes,
+  [7.65, 10.95, 16.02, "D"], // or order a car in a district with almost no cars.
+  [10.95, 11.95, 19.52, "E"], // You wait,
+  [11.95, 15.75, 20.97, "F"], // and then you pay about 50 pounds for three kilometers.
+  [15.75, 17.72, 25.16, "G"], // Either way, you lose
+  [17.72, 18.38, 27.49, "H"], // time,
+  [18.38, 19.3, 28.43, "I"], // or money.
 ];
-// word starts in the voice file (whisper, nudged to the audible onsets)
+// word starts in the voice file (mlx-whisper large-v3-turbo word timestamps, nudged to the audible onsets
+// from the energy envelope)
 const WORDS: [number, string][] = [
-  [3.14, "Two"], [3.52, "options."], [4.29, "Walk,"], [4.64, "in"], [4.94, "this"], [5.1, "heat:"],
-  [5.59, "36"], [6.3, "minutes."], [7.41, "or"], [7.55, "order"], [7.78, "a"], [7.9, "car,"],
-  [8.22, "in"], [8.46, "a"], [8.54, "district"], [8.84, "with"], [9.1, "almost"], [9.5, "no"],
-  [9.78, "cars."], [10.66, "You"], [10.8, "wait,"], [11.29, "and"], [11.62, "then"], [11.74, "you"],
-  [11.88, "pay"], [12.1, "about"], [12.38, "50"], [12.76, "pounds"], [13.14, "for"], [13.6, "3"],
-  [13.86, "kilometres."], [15.01, "Either"], [15.18, "way,"], [15.5, "you"], [15.94, "lose."],
-  [16.67, "Time,"], [17.35, "or"], [17.44, "money."],
+  [3.56, "Two"], [3.7, "options."], [4.5, "Walk,"], [5.17, "in"], [5.29, "this"], [5.48, "heat:"],
+  [6.26, "36"], [6.78, "minutes."], [7.74, "or"], [7.86, "order"], [8.04, "a"], [8.24, "car,"],
+  [8.5, "in"], [8.68, "a"], [8.76, "district"], [9.06, "with"], [9.26, "almost"], [9.97, "no"],
+  [10.28, "cars."], [11.24, "You"], [11.4, "wait,"], [12.0, "and"], [12.14, "then"], [12.28, "you"],
+  [12.5, "pay"], [12.68, "about"], [13.55, "50"], [13.78, "pounds"], [14.26, "for"], [14.48, "3"],
+  [14.74, "kilometers."], [16.03, "Either"], [16.3, "way,"], [16.92, "you"], [17.08, "lose."],
+  [17.85, "Time,"], [18.42, "or"], [18.56, "money."],
 ];
 const voT = (fileT: number) => {
   const p = VO.find(([a, b]) => fileT >= a - 0.01 && fileT < b) ?? VO[VO.length - 1];
   return s(p[2] + (fileT - p[0]));
 };
-const U_KM = voT(1.7) + D; // absolute (Act 1)
-const U_AWAY = voT(2.44) + D;
+const U_KM = voT(1.7) + D; // absolute (Act 1): "three"
+const U_AWAY = voT(2.64) + D; // "away"
+
+// voice-synced moments of Act 2 (core timeline)
+const T_TWO = voT(3.56);
+const T_OPT = voT(3.7);
+const T_HEAT = voT(5.48);
+const T_36 = voT(6.26);
+const T_36_DONE = voT(7.58) + 1; // the counter hits 36 in the gap after "minutes"
+const T_ORDER = voT(7.86);
+const T_NONE = voT(9.97); // "no (cars)"
+const T_WAIT = voT(11.4);
+const T_50 = voT(13.55);
+const T_LOSE = voT(17.08);
+const T_TIME = voT(17.85);
+const T_MONEY = voT(18.56);
 
 /* ───────────────────────── helpers ───────────────────────── */
 const Clip: React.FC<{ src: string; start: number; rate?: number; zoom?: (f: number) => number; filter?: string; transparent?: boolean; origin?: string }> = ({
@@ -308,17 +328,17 @@ const Split: React.FC = () => {
   const dimL = interpolate(f, [480, 491, 762, 773], [0, 0.45, 0.45, 0], clamp);
   const dimR = interpolate(f, [351, 361, 480, 491], [0, 0.45, 0.45, 0], clamp);
   const heat = interpolate(f, [351, 365, 470, 482], [0, 1, 1, 0], clamp) * (0.85 + 0.15 * Math.sin(f / 5));
-  const lose = voT(15.94);
+  const lose = T_LOSE;
   const fill = interpolate(f, [lose, lose + 2, lose + 20, lose + 30], [0, 1, 1, 0], clamp);
   const zoomOut = interpolate(f, [END_FREEZE, END_FREEZE + 20], [1, 0.93], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const twoAt = voT(3.14);
-  const optAt = voT(3.52);
-  const t36 = voT(5.59);
-  const tDone = t36 + 32;
-  const tWait = voT(10.8);
-  const t50 = voT(12.38);
-  const tTime = voT(16.67);
-  const tMoney = voT(17.44);
+  const twoAt = T_TWO;
+  const optAt = T_OPT;
+  const t36 = T_36;
+  const tDone = T_36_DONE;
+  const tWait = T_WAIT;
+  const t50 = T_50;
+  const tTime = T_TIME;
+  const tMoney = T_MONEY;
 
   const leftBehind = (
     <>
@@ -387,13 +407,13 @@ const Split: React.FC = () => {
             </Pop>
           </At>
           <At x={cL} y={640} style={{ opacity: 1 - prog(f, 405, 412) }}>
-            <Pop at={voT(5.1) - 2} rot={-8}>
+            <Pop at={T_HEAT - 2} rot={-8}>
               <Headline size={104} color={YELLOW}>In this heat</Headline>
             </Pop>
           </At>
         </>
       )}
-      {f >= 490 && f < 594 && <RideCard x={cR} y={1000} at={voT(7.55)} none={voT(9.5)} out={588} w={Math.min(600, wR - 60)} />}
+      {f >= 490 && f < 594 && <RideCard x={cR} y={1000} at={T_ORDER} none={T_NONE} out={588} w={Math.min(600, wR - 60)} />}
 
       <Flash at={END_FREEZE} dur={8} />
     </AbsoluteFill>
@@ -456,6 +476,47 @@ const Money: React.FC<{ x: number; y: number; at: number; out: number }> = ({ x,
 };
 
 /* ───────────────────────── captions (act 2) ───────────────────────── */
+/**
+ * Every big on-screen word (Anton slams, the counters, the ride card), on the core timeline, with the
+ * frames it is visible. Director's rule: the one-word caption never repeats a big word that is on screen.
+ * Keep these spans in step with the render code above when you move anything.
+ */
+const BIG: { text: string; from: number; to: number }[] = [
+  { text: "My university is", from: U_KM - 5 - D, to: SPLIT },
+  { text: "3 km", from: U_KM - D, to: SPLIT },
+  { text: "away", from: U_AWAY - D, to: SPLIT },
+  { text: "Two", from: T_TWO, to: 351 },
+  { text: "options", from: T_OPT, to: 351 },
+  { text: "In this heat", from: T_HEAT - 2, to: 412 },
+  { text: "36:00", from: T_36 - 2, to: 478 },
+  { text: "Finding a ride", from: T_ORDER, to: T_NONE },
+  { text: "No cars nearby", from: T_NONE, to: 594 },
+  { text: "Waiting", from: T_WAIT - 2, to: 632 },
+  { text: "50 EGP", from: T_50 - 2, to: 762 },
+  { text: "You", from: T_LOSE - 1, to: T_TIME - 2 },
+  { text: "Lose", from: T_LOSE + 3, to: T_TIME - 2 },
+  { text: "Time", from: T_TIME - 2, to: TRAILER_FRAMES },
+  { text: "Money", from: T_MONEY - 2, to: TRAILER_FRAMES },
+];
+const NUM_WORDS: Record<string, string> = {
+  one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
+  thirtysix: "36", fifty: "50",
+};
+const WORD_ALIAS: Record<string, string> = {
+  kilometers: "km", kilometres: "km", kilometer: "km", kilometre: "km", waiting: "wait",
+};
+/** case-insensitive, punctuation-free, number words → digits, km ↔ kilometers */
+const normWord = (w: string) => {
+  const x = w.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return WORD_ALIAS[x] ?? NUM_WORDS[x] ?? x;
+};
+const bigTokens = BIG.map((b) => ({ ...b, tokens: b.text.split(/[^A-Za-z0-9]+/).filter(Boolean).map(normWord) }));
+/** true if a caption word shown on [from, to) would repeat a big word visible at any moment of that span */
+const repeatsBigWord = (w: string, from: number, to: number) => {
+  const n = normWord(w);
+  return bigTokens.some((b) => b.from < to && from < b.to && b.tokens.includes(n));
+};
+
 const Captions: React.FC = () => {
   const f = useCurrentFrame();
   const items = WORDS.map(([t, w]) => ({ at: voT(t), w, t }));
@@ -467,6 +528,8 @@ const Captions: React.FC = () => {
   const p0 = VO.find(([a, b]) => it.t >= a - 0.01 && it.t < b)!;
   const phraseEnd = s(p0[2] + (p0[1] - p0[0])) + 3;
   if (f > phraseEnd && (!next || f < next.at)) return null;
+  const shownUntil = next && next.at <= phraseEnd + 1 ? next.at : phraseEnd + 1;
+  if (repeatsBigWord(it.w, it.at, shownUntil)) return null;
   const p = prog(f, it.at, it.at + 4, Easing.out(Easing.back(3)));
   const key = /\d/.test(it.w) || ["heat:", "wait,", "lose.", "money.", "Time,", "cars."].includes(it.w);
   return (
@@ -500,7 +563,8 @@ const Sound: React.FC = () => (
     {!getInputProps().noMusic && <Audio src={staticFile("music/deep_urban_vocalgap.mp3")} startFrom={s(MUSIC_START)} volume={musicVol} />}
     {VO.map(([a, b, t], i) => (
       <Sequence key={i} from={s(t) + D} durationInFrames={s(b - a) + 2} layout="none">
-        <Audio src={staticFile("media/vo_main.wav")} startFrom={s(a)} endAt={s(b)} volume={getInputProps().muteVo ? 0 : 1.15} />
+        <Audio src={staticFile(VO_SRC)} startFrom={s(a)} endAt={s(b)}
+          volume={(lf) => (getInputProps().muteVo ? 0 : 1.15) * interpolate(lf, [0, 2, s(b - a) - 2, s(b - a)], [0, 1, 1, 0], clamp)} />
       </Sequence>
     ))}
     {/* Act 1 */}
@@ -514,32 +578,31 @@ const Sound: React.FC = () => (
     <Sfx at={RIDE + 6} src="tech_slide" vol={0.45} />
     <Sfx at={DOORS_CLOSE} src="car_door" vol={0.6} />
     <Sfx at={DOORS_OPEN} src="vacuum" vol={0.6} />
-    <Sfx at={U_KM} src="bass_hit" vol={0.9} />
-    <Sfx at={U_KM} src="zoom_impact" vol={0.3} />
+    <Sfx at={U_KM} src="bass_hit" vol={0.55} />
+    <Sfx at={U_KM} src="zoom_impact" vol={0.2} />
     <Sfx at={SPLIT_A - 32} src="riser" vol={0.5} />
     {/* Act 2 */}
     <Sfx at={SPLIT - 2 + D} src="trailer_whoosh_impact" vol={0.5} dur={90} />
-    <Sfx at={voT(3.14) + D} src="hard_pop" vol={0.25} />
-    <Sfx at={voT(3.52) + D} src="sweep" vol={0.3} />
+    <Sfx at={T_TWO + D} src="hard_pop" vol={0.25} />
+    <Sfx at={T_OPT + D} src="sweep" vol={0.3} />
     <Sfx at={351 + D} src="whoosh_fast" vol={0.5} />
-    <Sfx at={voT(5.1) + D} src="heartbeat" vol={0.35} />
-    <Sfx at={voT(5.59) + D} src="tick_fast" vol={0.28} dur={32} />
-    <Sfx at={voT(5.59) + 32 + D} src="bass_hit" vol={0.4} />
+    <Sfx at={T_HEAT + D} src="heartbeat" vol={0.35} />
+    <Sfx at={T_36 + D} src="tick_fast" vol={0.28} dur={T_36_DONE - T_36} />
+    <Sfx at={T_36_DONE + D} src="bass_hit" vol={0.4} />
     <Sfx at={480 + D} src="whoosh_fast" vol={0.5} />
-    <Sfx at={voT(7.55) + D} src="phone_typing" vol={0.2} dur={45} />
-    <Sfx at={voT(9.5) + D} src="glitch_break" vol={0.4} />
-    <Sfx at={voT(10.8) - 2 + D} src="ticktock" vol={0.25} dur={38} />
+    <Sfx at={T_ORDER + D} src="phone_typing" vol={0.2} dur={45} />
+    <Sfx at={T_NONE + D} src="glitch_break" vol={0.4} />
+    <Sfx at={T_WAIT - 2 + D} src="ticktock" vol={0.25} dur={38} />
     {[0, 5, 10, 15, 20].map((k) => (
-      <Sfx key={k} at={voT(12.38) + k + D} src="atm_key" vol={0.2} dur={8} />
+      <Sfx key={k} at={T_50 + k + D} src="atm_key" vol={0.2} dur={8} />
     ))}
-    <Sfx at={voT(12.38) + 26 + D} src="coins" vol={0.65} />
+    <Sfx at={T_50 + 26 + D} src="coins" vol={0.65} />
     <Sfx at={762 + D} src="whoosh_cine" vol={0.45} />
-    <Sfx at={voT(15.94) + D} src="deep_impact" vol={0.55} />
-    <Sfx at={voT(15.94) + D} src="zoom_impact" vol={0.7} />
-    <Sfx at={voT(16.67) - 2 + D} src="bass_hit" vol={0.4} />
-    
-    <Sfx at={voT(17.44) - 2 + D} src="bass_hit" vol={0.4} />
-    <Sfx at={voT(17.44) + 4 + D} src="coins" vol={0.35} />
+    <Sfx at={T_LOSE + D} src="deep_impact" vol={0.55} />
+    <Sfx at={T_LOSE + D} src="zoom_impact" vol={0.7} />
+    <Sfx at={T_TIME - 2 + D} src="bass_hit" vol={0.2} />
+    <Sfx at={T_MONEY - 2 + D} src="bass_hit" vol={0.2} />
+    <Sfx at={T_MONEY + 4 + D} src="coins" vol={0.25} />
     <Sfx at={END_FREEZE + D} src="shutter" vol={0.65} />
     <Sfx at={END_FREEZE + D} src="deep_impact" vol={0.55} />
   </>

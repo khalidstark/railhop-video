@@ -65,13 +65,14 @@ export const OnCam: React.FC<{ clip: string; from: number; to: number; zoom: (f:
 
 /** One-word captions (trailer theme). */
 export type Word = { at: number; end: number; w: string; key?: boolean };
-export const Captions: React.FC<{ words: Word[] }> = ({ words }) => {
+export const Captions: React.FC<{ words: Word[]; hide?: (f: number, w: string) => boolean }> = ({ words, hide }) => {
   const f = useCurrentFrame();
   let cur = -1;
   for (let i = 0; i < words.length; i++) if (f >= words[i].at) cur = i;
   if (cur < 0) return null;
   const it = words[cur];
   if (f > it.end + 4 && (cur + 1 >= words.length || f < words[cur + 1].at)) return null;
+  if (hide?.(f, it.w)) return null;
   const p = prog(f, it.at, it.at + 4, Easing.out(Easing.back(3)));
   return (
     <At x={540} y={1640}>
@@ -100,8 +101,8 @@ export const spansOf = (ws: Word[]) => {
 
 /** Floating hologram of real app screens (same look as the bike ride B-roll). */
 export const Holo: React.FC<{
-  screens: [number, string][]; from: number; to: number; x: number; y: number; w: number; rotY?: number; beam?: [number, number] | null; ratio?: number;
-}> = ({ screens, from, to, x, y, w, rotY = -20, beam = null, ratio = 2796 / 1290 }) => {
+  screens: [number, string][]; from: number; to: number; x: number; y: number; w: number; rotY?: number; beam?: [number, number] | null; ratio?: number; video?: string;
+}> = ({ screens, from, to, x, y, w, rotY = -20, beam = null, ratio = 2796 / 1290, video }) => {
   const f = useCurrentFrame();
   if (f < from || f >= to) return null;
   const appear = prog(f, from, from + 10, Easing.out(Easing.cubic));
@@ -134,10 +135,15 @@ export const Holo: React.FC<{
       <div style={{ position: "absolute", left, top, width: w, height: H, perspective: 1200 }}>
         <div style={{ width: "100%", height: "100%", transform: `rotateY(${rotY}deg) scale(${0.85 + 0.15 * appear})`, transformOrigin: "50% 100%",
           borderRadius: w * 0.1, overflow: "hidden", border: `3px solid ${TEAL}`, boxShadow: `0 0 30px ${TEAL}, 0 0 90px rgba(46,230,214,0.45)`, position: "relative", background: "#0b1d2a" }}>
-          {swap < 1 && (
+          {video && (
+            <Sequence from={from} layout="none">
+              <OffthreadVideo src={media(video)} muted style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.94 }} />
+            </Sequence>
+          )}
+          {!video && swap < 1 && (
             <Img src={media(prev[1])} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.94 * (1 - swap), transform: `translateX(${-swap * 40}px)` }} />
           )}
-          <Img src={media(cur[1])} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.94 * swap, transform: `translateX(${(1 - swap) * 40}px)` }} />
+          {!video && <Img src={media(cur[1])} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.94 * swap, transform: `translateX(${(1 - swap) * 40}px)` }} />}
           <div style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(0deg, rgba(46,230,214,0.09) 0px, rgba(46,230,214,0.09) 2px, transparent 2px, transparent 6px)", mixBlendMode: "screen" }} />
           <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${110 + f * 2}deg, transparent 40%, rgba(255,255,255,0.16) 50%, transparent 60%)` }} />
         </div>

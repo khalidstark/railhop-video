@@ -18,7 +18,7 @@ const LIST = [
   ["vo06", "film/vo06.mp4", 0, 324, "talk"],
   ["b07a", "film/b07.mp4", 0, 642, "talk"], // pause after "…a p-median problem"
   ["insPM", "film/ins_pmedian.mp4", 0, "probe", "insert"],
-  ["b07b", "film/b07.mp4", 642, 1156 - 642, "talk"],
+  ["b07b", "film/b07.mp4", 642, 1155 - 642, "talk"], // b07.mp4 is 1155 frames
   ["b08", "film/b08.mp4", 0, 863, "talk"],
   ["b10", "film/b10.mp4", 0, 884, "talk"],
   ["vo12", "film/vo12.mp4", 0, 401, "talk"],

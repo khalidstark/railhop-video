@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, getInputPro
 import { BODY, Finish, HEAD, INK, RED, Sfx, YELLOW, clamp, prog, s, setSfxDuck, useFonts } from "../../kit";
 import { Clipping, M, Pin, QRCard, Sheet, Tag, Tape, torn } from "./paper";
 import { WORDS } from "./words";
+import { dupOfBig } from "./dedupe";
 import STUDY from "../../../public/blocks/b07/study.json";
 import SYS from "../../../public/blocks/b07/system.json";
 
@@ -759,6 +760,26 @@ const Count: React.FC<{ n: string; word: string; at: number; out: number; y: num
 };
 
 /* ───────────────────────── captions ───────────────────────── */
+/** Big slammed text and its on-screen frames [first, last] (mirrors the Big/MilpWords/Count/OnCam layers), for caption dedupe. */
+const BIGS: [string, number, number][] = [
+  ["Where", T(0.31), T(3.6) - 1],
+  ["OpenStreetMap", T(3.44), T(4.38) + 6],
+  ["22,220", T(6.38), T(7.95) + 6],
+  ["trips", T(7.22), T(7.95) + 6],
+  ["100 m", T(9.84), T(10.68) + 6],
+  ...MILP_LINES.map(([w, t]) => [w, T(t), T(19.45) + 6] as [string, number, number]),
+  ["MILP", T(18.62), T(19.45) + 6],
+  ["p-median", T(20.24), T(21.3) + 6],
+  ["Exact.", T(25.94), T(27.05) + 6],
+  ["Not a guess.", T(26.44), T(27.05) + 6],
+  ["MILP", T(28.7) - 1, B_START + 131],
+  ["again", T(29.38), B_START + 131],
+  ["7 stations", T(31.82), T(32.7) + 6],
+  ["43 spots", T(33.28), T(34.3) + 6],
+  ["123 bikes", T(34.92), T(35.72) + 6],
+];
+const bigText = (f: number) => BIGS.filter(([, a, b]) => f >= a && f <= b).map(([w]) => w);
+
 const Captions: React.FC = () => {
   const f = useCurrentFrame();
   let cur = -1;
@@ -768,7 +789,8 @@ const Captions: React.FC = () => {
   const next = WORDS[cur + 1];
   const startF = T(cur === 0 ? 0.31 : st);
   if (f > T(en) + 6 && (!next || f < T(next[0]))) return null;
-  const p = prog(f, startF, startF + 4, Easing.out(Easing.back(3)));
+  if (dupOfBig(w, bigText(f))) return null; // the big word already says it
+  const p =prog(f, startF, startF + 4, Easing.out(Easing.back(3)));
   return (
     <At x={540} y={1640}>
       <div style={{ transform: `scale(${0.75 + 0.25 * p})`, fontFamily: BODY, fontWeight: 900, fontSize: 72, letterSpacing: 1, color: key ? YELLOW : "#fff",

@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, Finish, INK, RED, RedX, Sfx, YELLOW, clamp, prog, setSfxDuck, useFonts, usePop } from "../../kit";
 import { Key, MapState, Wall, along, camAt, lerpPt, useMapData } from "./Wall";
+import { Big, bigHides } from "../bvo/dedupe";
 
 /* ───────────────────────── timing ─────────────────────────
    Two consecutive cuts, audio kept intact and back to back:
@@ -53,6 +54,17 @@ const W2_END_F = 708; // map alert, then the app
 const C_END = 731; // "seconds" on her
 const W3_END_F = 820; // business case clipping
 // D: 820 → end on her
+
+/* big headline words on screen [from, to) — the caption never repeats them at the same time */
+const BIGS: Big[] = [
+  [t1(0.86), A_END, "Rules"],
+  [t2(2.12) - 2, t2(3.34) - 1, "GPS"],
+  [t2(3.34) - 2, t2(4.46) - 1, "Smart Lock"],
+  [t2(4.46) - 2, B_END, "QR"],
+  [t2(12.7), C_END, "Seconds"],
+  [t2(16.28), B08_FRAMES, "Included"],
+];
+const hidden = bigHides(BIGS);
 
 /* ───────────────────────── helpers ───────────────────────── */
 const At: React.FC<{ x: number; y: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ x, y, children, style }) => (
@@ -133,6 +145,7 @@ const Captions: React.FC = () => {
   if (cur < 0) return null;
   const it = WORDS[cur];
   if (f > it.end + 4 && (cur + 1 >= WORDS.length || f < WORDS[cur + 1].at)) return null;
+  if (hidden(f, it.w)) return null;
   const p = prog(f, it.at, it.at + 4, Easing.out(Easing.back(3)));
   const key = KEY.has(it.w);
   return (
@@ -201,7 +214,9 @@ const WallScene: React.FC = () => {
       st.red = out ? 0.7 + 0.3 * Math.sin(f * 0.9) : 0;
     }
   }
-  const app = { start: 7.55, rate: 1.5, from: 597, taps: [{ at: 607, x: 215, y: 828 }, { at: 659, x: 215, y: 828 }] };
+  // new "line & ticket" app (b87b0d0), recorded 430x932 @2x and retimed to this block (app_unlock.mp4 frame 0 = block 597):
+  // quote ticket → "Reserve bike" runs off as a monorail → reservation ticket → Scan to unlock → Scan bike → Unlocking → Unlocked → ride
+  const app = { start: 0, rate: 1, from: 597, taps: [{ at: 611, x: 215, y: 876 }, { at: 643, x: 215, y: 828 }, { at: 659, x: 215, y: 828 }] };
   // highlights once the strips are in frame (camera glides down 741→768)
   const marks = { veh: prog(f, 755, 769), row: prog(f, 775, 789) };
   const pins = { lock: prog(f, 768, 776), gps: prog(f, 780, 788) };
@@ -245,7 +260,9 @@ const Sound: React.FC<{ withMusic: boolean; muteVo: boolean }> = ({ withMusic, m
     <Sfx at={B_END - 6} src="whoosh_cine" vol={0.5} />
     <Sfx at={561} src="buzzer" vol={0.12} dur={20} />
     <Sfx at={t2(8.7)} src="whoosh_fast" vol={0.3} />
-    <Sfx at={607} src="tick_single" vol={0.5} />
+    <Sfx at={611} src="tick_single" vol={0.5} />
+    <Sfx at={613} src="electric_whoosh" vol={0.25} />
+    <Sfx at={643} src="tick_single" vol={0.45} />
     <Sfx at={659} src="tick_single" vol={0.5} />
     <Sfx at={684} src="lock_success" vol={0.3} />
     <Sfx at={t2(13.08)} src="trailer_impact" vol={0.35} />

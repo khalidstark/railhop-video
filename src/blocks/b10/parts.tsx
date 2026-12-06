@@ -79,8 +79,8 @@ export const Broll: React.FC<{ src: string; from: number; to: number; startSec?:
 };
 
 /** Hologram of a real app screen, beamed from the presenter's hand (after src/bike/BikeRide.tsx). */
-export const Holo: React.FC<{ src: string; from: number; to: number; x: number; y: number; w: number; rotY: number; hand: [number, number] }> = ({
-  src, from, to, x, y, w, rotY, hand,
+export const Holo: React.FC<{ src: string; from: number; to: number; x: number; y: number; w: number; rotY: number; hand: [number, number]; video?: boolean }> = ({
+  src, from, to, x, y, w, rotY, hand, video = false,
 }) => {
   const f = useCurrentFrame();
   if (f < from || f >= to) return null;
@@ -106,7 +106,13 @@ export const Holo: React.FC<{ src: string; from: number; to: number; x: number; 
       <div style={{ position: "absolute", left: x - w / 2, top, width: w, height: H, perspective: 1200 }}>
         <div style={{ width: "100%", height: "100%", transform: `rotateY(${rotY}deg) scale(${0.85 + 0.15 * appear})`, transformOrigin: "50% 100%",
           borderRadius: 40, overflow: "hidden", border: `3px solid ${TEAL}`, boxShadow: `0 0 30px ${TEAL}, 0 0 90px rgba(46,230,214,0.45)`, position: "relative", background: "#0b1d2a" }}>
-          <Img src={PUB(src)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.93, filter: "saturate(1.1)" }} />
+          {video ? (
+            <Sequence from={from} layout="none">
+              <OffthreadVideo src={PUB(src)} muted style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.93, filter: "saturate(1.1)" }} />
+            </Sequence>
+          ) : (
+            <Img src={PUB(src)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.93, filter: "saturate(1.1)" }} />
+          )}
           <div style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(0deg, rgba(46,230,214,0.10) 0px, rgba(46,230,214,0.10) 2px, transparent 2px, transparent 6px)", mixBlendMode: "screen" }} />
           <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${110 + f * 2}deg, transparent 40%, rgba(255,255,255,0.18) 50%, transparent 60%)` }} />
           <div style={{ position: "absolute", inset: 0, background: "rgba(46,230,214,0.06)" }} />

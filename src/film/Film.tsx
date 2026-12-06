@@ -120,7 +120,21 @@ const OutroCard: React.FC<{ from: number }> = ({ from }) => {
 
 /* ── narrator sticker: when the voice explains over a cutaway (speaker off screen), their team sprite pops up in the corner ──
    intervals (body frames) come from public/film/sprites.json: speaker per block × person detection on the cut (presenter not in frame). */
-const SPRITES = (spritesCfg as unknown as { intervals: [number, number, string][] }).intervals;
+// stored per segment ([segment id, local from, local to, who]) so they survive re-timed segments; pieces of one interval
+// that continue across a segment join are merged back so the sticker doesn't pop out and in at the cut
+const SPRITES = (() => {
+  const raw = (spritesCfg as unknown as { intervals: [string, number, number, string][] }).intervals;
+  const abs: [number, number, string][] = [];
+  for (const [id, a, b, who] of raw) {
+    const s = SEGS.find((x) => x.id === id);
+    if (!s) continue;
+    const A = s.from + Math.min(a, s.dur), B = s.from + Math.min(b, s.dur);
+    const last = abs[abs.length - 1];
+    if (last && last[2] === who && A - last[1] <= 2) last[1] = B;
+    else abs.push([A, B, who]);
+  }
+  return abs;
+})();
 const SPRITE_FRAMES: Record<string, number> = { Khalid: 100, Lamar: 50, Rushdy: 52, Mena: 98, Ahmed: 73 }; // 25 fps loops
 const Narrator: React.FC<{ from: number; to: number; who: string; seed: number }> = ({ from, to, who, seed }) => {
   const f = useCurrentFrame();
@@ -131,10 +145,10 @@ const Narrator: React.FC<{ from: number; to: number; who: string; seed: number }
   if (p <= 0.001) return null;
   const tag = prog(f, from + 6, from + 16, Easing.out(Easing.back(2.6))) * (1 - pout);
   const bob = Math.sin((f - from) / 11 + seed) * 5;
-  const H = 300;
+  const H = 215; // smaller (director, v12)
   const loop = Math.round(((SPRITE_FRAMES[who] ?? 60) / 25) * 30);
   return (
-    <div style={{ position: "absolute", left: 952, top: 1888 + bob, transform: `translate(-50%,-100%) translateY(${(1 - pin) * 160}px) scale(${0.35 + 0.65 * p}) rotate(${(1 - p) * 14}deg)`,
+    <div style={{ position: "absolute", left: 978, top: 1892 + bob, transform: `translate(-50%,-100%) translateY(${(1 - pin) * 160}px) scale(${0.35 + 0.65 * p}) rotate(${(1 - p) * 14}deg)`,
       transformOrigin: "50% 100%", opacity: Math.min(1, p * 1.6) }}>
       {/* soft paper shadow puddle */}
       <div style={{ position: "absolute", left: "50%", bottom: -8, width: H * 0.5, height: 26, transform: "translateX(-50%)", borderRadius: "50%",
@@ -147,8 +161,8 @@ const Narrator: React.FC<{ from: number; to: number; who: string; seed: number }
         </Sequence>
       </div>
       {/* torn name tag */}
-      <div style={{ position: "absolute", left: "50%", top: -26, transform: `translateX(-50%) rotate(-5deg) scale(${tag})`, background: YELLOW, color: "#0B0B0F",
-        fontFamily: "Anton, Impact, sans-serif", fontSize: 34, letterSpacing: 2, padding: "2px 16px 0", textTransform: "uppercase", whiteSpace: "nowrap",
+      <div style={{ position: "absolute", left: "50%", top: -20, transform: `translateX(-50%) rotate(-5deg) scale(${tag})`, background: YELLOW, color: "#0B0B0F",
+        fontFamily: "Anton, Impact, sans-serif", fontSize: 26, letterSpacing: 2, padding: "1px 12px 0", textTransform: "uppercase", whiteSpace: "nowrap",
         clipPath: "polygon(0 8%, 6% 0, 18% 10%, 33% 2%, 47% 9%, 62% 0, 78% 8%, 92% 1%, 100% 10%, 98% 92%, 86% 100%, 70% 91%, 54% 100%, 38% 92%, 22% 100%, 8% 91%, 1% 100%)",
         boxShadow: "0 6px 12px rgba(0,0,0,0.35)" }}>
         {who}

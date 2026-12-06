@@ -14,6 +14,7 @@ import {
 import { BODY, Finish, HEAD, INK, RED, Sfx, YELLOW, clamp, prog, s, setSfxDuck, useFonts } from "../../kit";
 import { Clipping, Pin, QRCard, Tag, Tape, torn } from "./paper";
 import { MONTAGE_FRAMES, MONTAGE_FREEZE, MONTAGE_KEY_AT, Montage, MontageSound } from "./Montage";
+import { dupOfBig } from "./dedupe";
 
 /* ─────────────────────────── timing ───────────────────────────
    Block = clip 03 (26.1 s, frames 0-782) then clip 04 (10.5 s, frames 783-1097).
@@ -252,6 +253,7 @@ const Captions: React.FC<{ f: number }> = ({ f }) => {
   const a = s(t);
   const p = prog(f, a, a + 4, Easing.out(Easing.back(3)));
   const clean = w.replace(/[,.:]$/, "");
+  if (dupOfBig(clean, bigText(f))) return null; // the big word already says it
   const key = KEY.has(clean.toLowerCase()) || KEY.has(clean);
   return (
     <At x={540} y={1640}>
@@ -293,6 +295,25 @@ const camZoom = (f: number) => {
   if (f < T.so) return 1.18 + 0.04 * prog(f, B, T.so);
   if (f < T.So2) return 1.38 + 0.04 * prog(f, T.so, T.So2);
   return 1.48 + 0.05 * prog(f, T.or2, MON, Easing.linear);
+};
+
+/** The big slammed text on screen at frame f (mirrors Behind and WalkerWords below), for caption dedupe. */
+const bigText = (f: number): string[] => {
+  const out: string[] = [];
+  if (camOn(f)) {
+    if (f < T.where1 && f >= T.data - 2) out.push("Data");
+    if (f >= T.n22 - 2 && f < T.half) out.push("22 Stations");
+    if (f >= T.half - 2 && f < T.two - 2) out.push("500,000");
+    if (f >= T.about - 4 && f < T.two - 2 && f >= T.k8 - 2) out.push("8,000");
+    if (f >= T.two - 2 && f < T.from + 6) out.push("2–4 km");
+    if (f >= T.and2 && f < B && f >= T.short - 4) out.push("Too short");
+    if (f >= T.and2 && f < B && f >= T.car - 8) out.push("for a car");
+    if (f >= B && f < T.so && f >= T.assume - 3) out.push("Assume");
+    if (f >= T.students - 2 && f < T.So2) out.push("Students");
+    if (f >= T.every - 3 && f < MON) out.push("Every day");
+  }
+  if (f >= T.too1 - 3 && f < T.and2) out.push("Too long to walk");
+  return out;
 };
 
 /* ─────────────────────────── big words behind him ─────────────────────────── */

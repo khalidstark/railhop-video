@@ -1,6 +1,8 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { BODY, Finish, INK, Sfx, YELLOW, clamp, prog, setSfxDuck, useFonts } from "../../kit";
+import { Big, bigHides } from "./dedupe";
+import opsTrack from "../../../public/blocks/bvo/ops_map_track.json";
 import { At, BRAND_BLUE, Captions, Flash, Holo, OnCam, Slam, TEAL, media, spansOf, words } from "./common";
 
 /* 13_VO_ops-rebalancing (22.7 s). Audio from frame 0, untouched. */
@@ -29,19 +31,37 @@ const E_END = 550; // rider + hologram of the mission flow
 const F_END = 619; // on him: "without any van driving around the city"
 // G: ops map, the moves land
 
+/* big headline words on screen [from, to) — the caption never repeats them at the same time */
+const BIGS: Big[] = [
+  [36, A_END, "Evenly"],
+  [90, 140, "Empty"],
+  [136, B_END, "Overflow"],
+  [220, C1_END, "Cheapest"],
+  [529, E_END, "+150"],
+  [562, F_END + 4, "No vans"],
+  [F_END + 4, VO13_FRAMES, "In place"],
+];
+const hidden = bigHides(BIGS);
+
 /* ───────── ops map panel (CSS px of the 956x594 map clip, recorded at 3x) ───────── */
 const PW = 2900;
 const K = PW / 956;
 const PH = 594 * K;
-const FOCUS: [number, number] = [430, 322];
+const FOCUS: [number, number] = [420, 285];
 type P2 = [number, number];
+// pin centres from ops_map_markers.json (new "line & ticket" ops map, re-recorded 6 Dec)
 const M = {
-  d7A: [393, 350] as P2, // 7th District A, FULL 6/6 (simulated)
-  d7B: [413, 375] as P2,
-  azA: [357, 284] as P2, // Al-Azhar University A
-  azB: [382, 267] as P2,
-  msA: [482, 340] as P2, // El Musheer Ahmed Ismail A
+  d7A: [377, 387] as P2, // 7th District A, FULL 6/6 (simulated)
+  d7B: [411, 430] as P2,
+  azA: [316, 276] as P2, // Al-Azhar University A
+  azB: [358, 247] as P2,
+  msA: [528, 371] as P2, // El Musheer Ahmed Ismail A
 };
+/* the same pins, per frame of ops_map.mp4 (the scripted zoom), so the rings stay on them while the map zooms */
+const TRACK = opsTrack as unknown as Record<string, P2>[];
+const NAMES: Record<keyof typeof M, string> = { d7A: "7th District · A", d7B: "7th District · B", azA: "Al-Azhar University · A", azB: "Al-Azhar University · B", msA: "El Musheer Ahmed Ismail · A" };
+const OPS_RATE = 1.5;
+const onZoom = (k: keyof typeof M, f: number): P2 => TRACK[Math.max(0, Math.min(TRACK.length - 1, Math.floor((f - 64) * OPS_RATE)))][NAMES[k]] ?? M[k];
 const lerp = (a: P2, b: P2, t: number): P2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const px = (p: P2): P2 => [p[0] * K, p[1] * K];
 
@@ -225,11 +245,11 @@ export const BlockVO13: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
         )} />
 
       {/* ops map: empty points, overflowing points */}
-      <OpsPanel from={A_END} to={B_END} video={{ rate: 1.5 }} tilt={14} zoom={(fr) => 0.9 + 0.12 * prog(fr, A_END, B_END, (x) => x)}>
-        <Ring p={M.d7A} at={139} color={BRAND_BLUE} f={f} />
-        <Ring p={M.azA} at={96} color="#E59A2F" f={f} />
-        <Ring p={M.azB} at={100} color="#E59A2F" f={f} />
-        <Ring p={M.d7B} at={104} color="#E59A2F" f={f} />
+      <OpsPanel from={A_END} to={B_END} video={{ rate: OPS_RATE }} tilt={14} zoom={(fr) => 0.9 + 0.12 * prog(fr, A_END, B_END, (x) => x)}>
+        <Ring p={onZoom("d7A", f)} at={139} color={BRAND_BLUE} f={f} />
+        <Ring p={onZoom("azA", f)} at={96} color="#E59A2F" f={f} />
+        <Ring p={onZoom("azB", f)} at={100} color="#E59A2F" f={f} />
+        <Ring p={onZoom("d7B", f)} at={104} color="#E59A2F" f={f} />
       </OpsPanel>
       {f >= A_END && f < B_END && (
         <>
@@ -264,8 +284,8 @@ export const BlockVO13: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
           </AbsoluteFill>
         </Sequence>
       )}
-      <Holo from={C2_END} to={E_END} x={300} y={800} w={380} rotY={20}
-        screens={[[C2_END, "ph_1_open.png"], [447, "ph_2_claimed.png"], [466, "ph_3_scan.png"], [488, "ph_4_deliver.png"], [508, "ph_5_verifying.png"], [522, "ph_6_posted.png"]]} />
+      {/* new "line & ticket" app (b87b0d0), recorded and retimed: claim 447, scan 466, unlocked → deliver 488, verifying 498, posted 522 */}
+      <Holo from={C2_END} to={E_END} x={300} y={800} w={380} rotY={20} video="mission.mp4" screens={[[C2_END, "ph_1_open.png"]]} />
       {f >= 529 && f < E_END && (
         <At x={760} y={520} style={{ perspective: 1200 }}>
           <div style={{ transform: "rotateY(-18deg)" }}><Slam text="+150" at={529} size={240} color={YELLOW} step={2} stroke={0} /></div>
@@ -289,7 +309,7 @@ export const BlockVO13: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
       <Flash at={C1_END} dur={5} peak={0.3} />
       <Flash at={C2_END} dur={5} color={TEAL} peak={0.3} />
       <Flash at={E_END} dur={5} peak={0.35} />
-      <Captions words={WORDS} />
+      <Captions words={WORDS} hide={hidden} />
       <Finish />
       <Sound withMusic={withMusic} muteVo={muteVo} />
     </AbsoluteFill>

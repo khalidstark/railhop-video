@@ -123,8 +123,9 @@ const panAt = (l: number) => {
   return s;
 };
 const TEAL = "#2EE6D6";
-const SCREENS: [number, string][] = [[10, "phone-en-06-home"], [40, "phone-en-07-search"], [85, "phone-en-12-point-detail"]];
-
+/* the new app UI (railhop b87b0d0): a real Playwright recording, 430x932 @3x, ?video=1 demo mode. Home ("You're at CBD Station")
+   → tap the station card → the CBD Station point (same students, same station). Starts at hologram frame 10. */
+const SCREEN = "blocks/b14/app2_home_station.mp4";
 const Hologram: React.FC = () => {
   const f = useCurrentFrame();
   const l = f - C2;
@@ -136,16 +137,11 @@ const Hologram: React.FC = () => {
   const fill = prog(l, 98, 110, Easing.in(Easing.cubic));
   const w0 = 340, w1 = 420, w2 = 1180;
   const w = w0 + (w1 - w0) * mid + (w2 - w1) * fill;
-  const H = w * (1688 / 780);
+  const H = w * (2340 / 1080);
   const bob = Math.sin(l / 10) * 8 * (1 - fill);
   const cx = 840 + (540 - 840) * mid;
   const cy = 840 + (930 - 840) * mid + (960 - 930) * fill + bob;
   const rotY = -22 * (1 - mid);
-  let ci = 0;
-  for (let k = 0; k < SCREENS.length; k++) if (l >= SCREENS[k][0]) ci = k;
-  const cur = SCREENS[ci];
-  const prev = SCREENS[Math.max(0, ci - 1)];
-  const swap = ci === 0 ? 1 : prog(l, cur[0], cur[0] + 8, Easing.inOut(Easing.cubic));
   const beam = (1 - prog(l, 72, 80)) * appear;
   const hand: [number, number] = [470, 1300];
   const by = cy + H / 2 - 14;
@@ -168,12 +164,9 @@ const Hologram: React.FC = () => {
         <div style={{ width: "100%", height: "100%", transform: `rotateY(${rotY}deg) scale(${0.85 + 0.15 * appear})`, transformOrigin: "50% 100%",
           borderRadius: 44 * (1 - fill), overflow: "hidden", border: `${3 * holo}px solid ${TEAL}`, boxShadow: `0 0 ${30 * holo}px ${TEAL}, 0 0 ${90 * holo}px rgba(46,230,214,0.45)`,
           position: "relative", background: "#0b1d2a" }}>
-          {swap < 1 && (
-            <Img src={staticFile(`blocks/b14/${prev[1]}.webp`)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover",
-              opacity: (0.93 + 0.07 * fill) * (1 - swap), transform: `translateX(${-swap * 40}px)` }} />
-          )}
-          <Img src={staticFile(`blocks/b14/${cur[1]}.webp`)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover",
-            opacity: (0.93 + 0.07 * fill) * swap, transform: `translateX(${(1 - swap) * 40}px)` }} />
+          <Sequence from={C2 + 10} layout="none">
+            <OffthreadVideo src={staticFile(SCREEN)} muted style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.93 + 0.07 * fill }} />
+          </Sequence>
           <div style={{ position: "absolute", inset: 0, opacity: holo, background: "repeating-linear-gradient(0deg, rgba(46,230,214,0.10) 0px, rgba(46,230,214,0.10) 2px, transparent 2px, transparent 6px)", mixBlendMode: "screen" }} />
           <div style={{ position: "absolute", inset: 0, opacity: holo, background: `linear-gradient(${110 + l * 2}deg, transparent 40%, rgba(255,255,255,0.18) 50%, transparent 60%)` }} />
         </div>
@@ -183,7 +176,40 @@ const Hologram: React.FC = () => {
 };
 
 /* ───────────────────────── captions ───────────────────────── */
-const Captions: React.FC<{ words: typeof WORDS }> = ({ words: WORDS }) => {
+/* Caption dedupe (director rule): while a word or number is slammed big on screen, the one-word caption never repeats it.
+   Case and punctuation are ignored; numbers match their big versions (32,000 ↔ 31,799). */
+const normW = (s: string) => s.toLowerCase().replace(/[^a-z0-9.]/g, "").replace(/^\.+|\.+$/g, "");
+// a slammed abbreviation stands for the spoken word (KM = kilometer, MIN = minutes, EGP = pounds)
+const ABBR: Record<string, RegExp> = { km: /^kilomet(er|re)s?$/, min: /^minutes?$/, egp: /^pounds?$/ };
+const isNum = (s: string) => /^\d+(\.\d+)?$/.test(s);
+const echoesBig = (word: string, bigs: string[]) => {
+  const c = normW(word);
+  if (!c) return false;
+  return bigs.some((b) =>
+    b.split(/\s+/).map(normW).filter(Boolean).some((t) => {
+      if (c === t || ABBR[t]?.test(c)) return true;
+      if (isNum(c) && isNum(t)) return Math.abs(+c - +t) <= 0.05 * +t || (t.includes(".") && t.split(".").includes(c));
+      return false;
+    }),
+  );
+};
+/** Big words on screen at frame f (block timeline before cut 15, original frames inside PartB). */
+const bigsA = (f: number) => [
+  ...(f >= t1(0.34) && f < t1(1.96) ? ["Model"] : []),
+  ...(f >= t1(1.96) && f < A_END ? ["31,799"] : []),
+  // the model wall's highlighted Anton labels (Wall14 NetChart: hiFirst from 142, hiLast from 160)
+  ...(f >= 142 && f < WALL1_END ? ["31,799"] : []),
+  ...(f >= 160 && f < WALL1_END ? ["94,267"] : []),
+];
+const bigsB = (f: number) => [
+  ...(f >= t2(0.84) && f < C2 + 100 ? ["The app"] : []),
+  ...(f >= t3(0.76) && f < C_END ? ["Test"] : []),
+  ...(f >= t3(1.02) && f < C_END ? ["First"] : []),
+  ...(f >= RR ? ["Real"] : []),
+  ...(f >= t3(5.0) ? ["Rides"] : []),
+];
+
+const Captions: React.FC<{ words: typeof WORDS; bigs: (f: number) => string[] }> = ({ words: WORDS, bigs }) => {
   const f = useCurrentFrame();
   let cur = -1;
   for (let i = 0; i < WORDS.length; i++) if (f >= WORDS[i].at) cur = i;
@@ -192,6 +218,8 @@ const Captions: React.FC<{ words: typeof WORDS }> = ({ words: WORDS }) => {
   if (f > it.end + 4 && (cur + 1 >= WORDS.length || f < WORDS[cur + 1].at)) return null;
   if (f >= C2 + 100 && f < C3) return null; // the app fills the frame
   if (f >= RR) return null; // the slammed words carry "real rides"
+  // checked over the whole word so a caption never flickers on and off when a big word lands mid-word
+  for (let k = it.at; k <= Math.max(it.at, it.end); k++) if (echoesBig(it.w, bigs(k))) return null;
   const p = prog(f, it.at, it.at + 4, Easing.out(Easing.back(3)));
   const key = KEY.has(it.w);
   return (
@@ -289,7 +317,7 @@ const PartA: React.FC = () => {
         } />
       {f >= A_END && f < WALL1_END && <ModelWall />}
       <Flash at={A_END} dur={5} peak={0.45} />
-      <Captions words={W_A} />
+      <Captions words={W_A} bigs={bigsA} />
     </AbsoluteFill>
   );
 };
@@ -345,7 +373,7 @@ const PartB: React.FC = () => {
       <Flash at={C2 + C15_CUT} dur={5} peak={0.4} />
       <Flash at={C3} dur={6} color={TEAL} peak={0.35} />
       <Flash at={C_END} dur={4} peak={0.35} />
-      <Captions words={W_B} />
+      <Captions words={W_B} bigs={bigsB} />
     </AbsoluteFill>
   );
 };

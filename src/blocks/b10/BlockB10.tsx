@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Easing, Sequence, interpolate, staticFile, useCurr
 import { BODY, Finish, INK, Sfx, YELLOW, clamp, prog, setSfxDuck, useFonts } from "../../kit";
 import { At, Broll, Flash, Holo, OnCam, Slam, SmallLabel } from "./parts";
 import { Key, Wall10, WallState } from "./Wall10";
+import { Big, bigHides } from "../bvo/dedupe";
 
 /* ───────── timing ─────────
    Two consecutive cuts by the same presenter, audio kept whole and back to back:
@@ -58,6 +59,17 @@ const J_END = C2 + 249; // on him: 123 + point hologram
 const K_END = C2 + 292; // wall: model printout
 // L: → end on him: 1 million
 
+/* big headline words on screen [from, to) — the caption never repeats them at the same time */
+const BIGS: Big[] = [
+  [t1(0.42), A_END, "Business"],
+  [t1(4.84), C_END, "25%"],
+  [t1(12.06), E_END, "Stake"],
+  [t2(0.38), H_END, "Why"],
+  [t2(4.66), J_END, "123"],
+  [t2(9.76), B10_FRAMES, "1 Million"],
+];
+const hidden = bigHides(BIGS);
+
 /* ───────── captions ───────── */
 const Captions: React.FC = () => {
   const f = useCurrentFrame();
@@ -66,6 +78,7 @@ const Captions: React.FC = () => {
   if (cur < 0) return null;
   const it = WORDS[cur];
   if (f > it.end + 4 && (cur + 1 >= WORDS.length || f < WORDS[cur + 1].at)) return null;
+  if (hidden(f, it.w)) return null;
   const p = prog(f, it.at, it.at + 4, Easing.out(Easing.back(3)));
   const key = KEY.has(it.w);
   return (
@@ -169,7 +182,7 @@ export const BlockB10: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
             <Slam text="25%" at={t1(4.84)} size={410} color={YELLOW} step={2} />
           </At>
         )}
-        front={<Holo src="owner.webp" from={B_END + 6} to={C_END} x={870} y={560} w={290} rotY={-22} hand={[770, 1560]} />} />
+        front={<Holo src="owner.mp4" video from={B_END + 6} to={C_END} x={870} y={560} w={290} rotY={-22} hand={[770, 1560]} />} />
       {f >= C_END && f < D_END && <WallScene />}
 
       {/* "Because they have a stake in the system." */}
@@ -203,7 +216,7 @@ export const BlockB10: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({ 
             <Slam text="123" at={t2(4.66)} size={500} color={YELLOW} step={3} />
           </At>
         )}
-        front={<Holo src="point_detail.webp" from={t2(5.9)} to={J_END} x={215} y={600} w={290} rotY={22} hand={[330, 1560]} />} />
+        front={<Holo src="point.mp4" video from={t2(5.9)} to={J_END} x={215} y={600} w={290} rotY={22} hand={[330, 1560]} />} />
       {f >= J_END && f < K_END && <WallScene />}
 
       {/* "about 1 million pounds." */}

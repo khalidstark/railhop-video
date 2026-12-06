@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { Finish, Sfx, YELLOW, clamp, prog, setSfxDuck, useFonts } from "../../kit";
 import { At, Captions, Flash, LogoMark, OnCam, Slam, TEAL, media, spansOf, words } from "./common";
+import { Big, bigHides } from "./dedupe";
 import track from "../../../public/blocks/bvo/map_hub_track.json";
 
 /* 06_VO_so-we-built-railhop (10.76 s). Audio from frame 0, untouched. */
@@ -23,6 +24,15 @@ const A_END = 48; // on her: "So we built RAILHOP"
 const B_END = 88; // GIS map, the whole monorail line: "shared bikes around each"
 const C_END = 118; // GIS map: the monorail line, diving into the station: "monorail station."
 // D: GIS map, hub -> zones -> spots
+
+/* big headline words on screen [from, to) — the caption never repeats them at the same time */
+const BIGS: Big[] = [
+  [27, A_END, "Railhop"],
+  [143, 178, "Hub"],
+  [220, 276, "6 Zones"],
+  [296, VO06_FRAMES, "27 Spots"],
+];
+const hidden = bigHides(BIGS);
 
 type T = { st: [number, number]; z007: [number, number] };
 const TR = track as unknown as T[];
@@ -155,7 +165,7 @@ export const BlockVO06: React.FC<{ withMusic?: boolean; muteVo?: boolean }> = ({
 
       <Flash at={A_END} dur={6} peak={0.35} />
       <Flash at={B_END} dur={5} peak={0.4} />
-      <Captions words={WORDS} />
+      <Captions words={WORDS} hide={hidden} />
       <Finish />
       <Sound withMusic={withMusic} muteVo={muteVo} />
     </AbsoluteFill>
